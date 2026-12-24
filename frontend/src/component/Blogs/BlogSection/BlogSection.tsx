@@ -1,8 +1,13 @@
-import axios from "axios";
-import { BACKEND_URL } from "../../../constant";
+import { Link } from "react-router-dom";
+import { errorMessage, getPost, isStatus, Post } from "../../../handlers/postApi";
+import { parseContent } from "../../../handlers/postContent";
+import useLike from "../../../hooks/useLike";
+import { useIsAuthStore } from "../../../store/isAuthState";
+import NotFound from "../../NotFound";
 import BlogAuthor from "./BlogAuthor";
 import BlogContainer from "./BlogContainer";
 import BlogIntro from "./BlogIntro";
+import Comments from "./Comments";
 import ReactionFragement from "./ReactionFragement";
 import Tags from "./Tags";
 import EditorJS from "@editorjs/editorjs";
@@ -10,20 +15,14 @@ import Header from "@editorjs/header";
 import Paragraph from "@editorjs/paragraph";
 import { useEffect, useRef, useState, useCallback } from "react";
 
-interface Blog {
-  title: string;
-  subHeading: string;
-  authorName: string;
-  publishDate: string;
-  readTime: string;
-  likeCount: string;
-  content: string;
-}
-
 const BlogSection = ({ id }: { id: string }) => {
   const editorRef = useRef<EditorJS | null>(null);
   const [loading, setLoading] = useState(true);
-  const [blog, setBlog] = useState<Blog | null>(null);
+  const [blog, setBlog] = useState<Post | null>(null);
+  const [error, setError] = useState("");
+  const [commentCount, setCommentCount] = useState<number>();
+  const { isAuth, user } = useIsAuthStore();
+  const like = useLike(id, blog?.likesCount ?? 0);
   const [blogContent, setBlogContent] = useState<any>(null);
 
   const tags = ["Terms and Conditions", "Privacy", "Policy"];
@@ -55,14 +54,15 @@ const BlogSection = ({ id }: { id: string }) => {
 
   const getBlogById = useCallback(async () => {
     try {
-      const response = await axios.get(`${BACKEND_URL}/blog/b/${id}`);
-      const blogData = response.data.data.blog;
+      setError("");
+      const blogData = await getPost(id);
 
       setBlog(blogData);
-      const content = JSON.parse(blogData.content);
+      const content = parseContent(blogData);
       setBlogContent({ ...content, blocks: content.blocks.slice(1) });
     } catch (error) {
       console.error("Error fetching blog:", error);
+      setError(isStatus(error, 404) ? "Post not found" : errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -71,6 +71,16 @@ const BlogSection = ({ id }: { id: string }) => {
   useEffect(() => {
     getBlogById();
   }, [getBlogById]);
+
+  if (error) return <NotFound message={error} />;
+
+  const reactions = {
+    likeCount: like.likesCount,
+    isLiked: like.liked,
+    onLike: like.onLike,
+    commentCount,
+    isBookMarked: false,
+  };
 
   return (
     <BlogContainer>
@@ -84,9 +94,22 @@ const BlogSection = ({ id }: { id: string }) => {
           author={blog?.authorName || ""}
           publishDate={blog?.publishDate || ""}
           readTime={blog?.readTime || ""}
-          likeCount={blog?.likeCount || ""}
-          isBookMarked={false}
-        />
+        >
+          <ReactionFragement {...reactions} />
+          {like.error && (
+            <p role="alert" className="text-red-500 text-sm font-medium py-2">
+              {like.error}
+            </p>
+          )}
+          {isAuth && blog?.authorId === user.id && (
+            <Link
+              to={`/edit/${id}`}
+              className="inline-block mt-4 text-sm font-medium underline"
+            >
+              Edit post
+            </Link>
+          )}
+        </BlogIntro>
       )}
       {/* <BlogHTMLContent content = {blogContent}/>  */}
       <div
@@ -101,11 +124,7 @@ const BlogSection = ({ id }: { id: string }) => {
             {tags && tags.map((tag) => <Tags key={tag} name={tag} />)}
           </div>
 
-          <ReactionFragement
-            likeCount="10"
-            isBookMarked={false}
-            className="border-none"
-          />
+          <ReactionFragement {...reactions} className="border-none" />
           <BlogAuthor
             className="my-5"
             src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
@@ -113,6 +132,7 @@ const BlogSection = ({ id }: { id: string }) => {
             publishDate={blog?.publishDate || ""}
             readTime={blog?.readTime || ""}
           />
+          <Comments postId={id} onCountChange={setCommentCount} />
         </>
       )}
     </BlogContainer>

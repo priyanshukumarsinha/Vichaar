@@ -8,7 +8,8 @@ interface Blog {
   authorImg: string;
   title: string;
   isBookMarked: boolean;
-  likeCount: string;
+  likesCount: number;
+  comentCount: number;
   publishDate: string;
   readTime: string;
   subHeading: string;

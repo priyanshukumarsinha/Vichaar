@@ -9,6 +9,7 @@ import { useIsAuthStore } from "../../../store/isAuthState";
 import { useLocation, useNavigate } from "react-router-dom";
 import WritePopup from "../../Write/WritePopup";
 import { useState } from "react";
+import { useEditorStore } from "../../../store/editorState";
 
 const BlogNavLinks = () => {
   const openPopup = useAuthStore((state) => state.openPopup);
@@ -17,13 +18,22 @@ const BlogNavLinks = () => {
   const location = useLocation();
   const [showPreview, setShowPreview] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const saveDraft = useEditorStore((state) => state.saveDraft);
+  const isEditing = location.pathname.startsWith("/edit/");
+  const isWriting = location.pathname === "/write" || isEditing;
+
+  // Save first, so the last few seconds of typing are published too
+  const openPreview = async () => {
+    await saveDraft?.();
+    setShowPreview(true);
+  };
 
   return (
     <nav className="flex gap-2 items-center">
       <AuthPopup />
       {
-        // if location is not /write, then only show write button
-        location.pathname !== "/write" ? (
+        // show the write button unless the editor is already open
+        !isWriting ? (
           <BlogNavButton
             className="items-center justify-center gap-2 hidden sm:flex"
             onClick={
@@ -40,9 +50,10 @@ const BlogNavLinks = () => {
         ) : (
           <BlogNavButton
             className="bg-green-700 text-white text-xs opacity-80"
-            onClick={() => setShowPreview(true)}
+            disabled={!saveDraft}
+            onClick={openPreview}
           >
-            Publish
+            {isEditing ? "Save changes" : "Publish"}
           </BlogNavButton>
         )
       }
@@ -61,7 +72,7 @@ const BlogNavLinks = () => {
         </>
       ) : (
         <div className="flex">
-          {location.pathname !== "/write" && (
+          {!isWriting && (
             <>
               <BlogNavButton className="items-center justify-center gap-2 flex sm:hidden">
                 <CiSearch className="text-2xl" />

@@ -1,28 +1,31 @@
-import { useState } from "react";
 import { CiHeart } from "react-icons/ci";
 import { VscHeartFilled } from "react-icons/vsc";
 
-const Like = ({ likeCount }: { likeCount: String }) => {
-  const [isLiked, setIsLiked] = useState(false);
+interface LikeProps {
+  likeCount: number;
+  isLiked?: boolean;
+  onLike?: () => void; // without it, the count is shown but cannot be clicked
+}
+
+const Like = ({ likeCount, isLiked = false, onLike }: LikeProps) => {
   return (
-    <div className="flex gap-1 items-center cursor-pointer">
-      <div>
-        {isLiked ? (
-          <VscHeartFilled
-            className="text-red-500 text-lg opacity-80 hover:opacity-100"
-            onClick={() => setIsLiked(false)}
-          />
-        ) : (
-          <CiHeart
-            className="text-gray-500 text-lg opacity-80 hover:opacity-100"
-            onClick={() => setIsLiked(true)}
-          />
-        )}
-      </div>
-      <span className="text-gray-500 text-sm  opacity-80 hover:opacity-100">
-        {likeCount}
-      </span>
-    </div>
+    <button
+      type="button"
+      className={`flex gap-1 items-center opacity-80 hover:opacity-100 ${
+        onLike ? "cursor-pointer" : "cursor-[inherit]"
+      }`}
+      onClick={onLike}
+      aria-label={isLiked ? "Unlike" : "Like"}
+      aria-pressed={isLiked}
+      disabled={!onLike}
+    >
+      {isLiked ? (
+        <VscHeartFilled className="text-red-500 text-lg" />
+      ) : (
+        <CiHeart className="text-gray-500 text-lg" />
+      )}
+      <span className="text-gray-500 text-sm">{likeCount}</span>
+    </button>
   );
 };
 

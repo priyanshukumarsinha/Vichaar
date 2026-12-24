@@ -1,18 +1,17 @@
-import Reaction from "./Reaction";
+import Reaction, { ReactionProps } from "./Reaction";
 import OtherOptions from "./OtherOptions";
 
 const ReactionFragement = ({
-  likeCount,
   isBookMarked,
-  className
-}: {
-  likeCount: string;
+  className = "",
+  ...reaction
+}: ReactionProps & {
   isBookMarked: boolean;
-  className?:string
+  className?: string;
 }) => {
   return (
     <div className={`w-full justify-between flex py-2 border-b-1 border-gray-100 ${className}`}>
-      <Reaction likeCount={likeCount} />
+      <Reaction {...reaction} />
       <OtherOptions isBookMarked={isBookMarked ?? false} />
     </div>
   );

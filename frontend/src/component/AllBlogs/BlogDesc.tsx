@@ -12,7 +12,8 @@ interface BlogDescProps {
   blogImg?: string;
   publishDate: string;
   readTime: string;
-  likeCount?: string;
+  likesCount?: number;
+  comentCount?: number;
   isBookMarked?: boolean;
 }
 
@@ -24,10 +25,10 @@ const BlogDesc = ({
   blogImg,
   publishDate,
   readTime,
-  likeCount,
+  likesCount,
+  comentCount,
   isBookMarked,
 }: BlogDescProps) => {
-  console.log(authorName)
   const date = new Date(publishDate)
   return (
     <div className="w-full border-b-1 border-gray-100 py-10 ">
@@ -52,7 +53,7 @@ const BlogDesc = ({
               {date.toDateString()} · {readTime} min read
             </p>
           </div>
-          <Reaction likeCount={likeCount || "0"} />
+          <Reaction likeCount={likesCount ?? 0} commentCount={comentCount ?? 0} />
         </div>
         <OtherOptions isBookMarked={isBookMarked ?? false} />
       </div>

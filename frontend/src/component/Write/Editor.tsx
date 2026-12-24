@@ -1,14 +1,31 @@
-import EditorJS from "@editorjs/editorjs";
+import EditorJS, { OutputData } from "@editorjs/editorjs";
 import Header from "@editorjs/header";
 import Table from "@editorjs/table";
 import ImageTool from "@editorjs/image";
 import List from "@editorjs/list";
 import Underline from "@editorjs/underline";
 import { useEffect, useRef } from "react";
+import { Post } from "../../handlers/postApi";
+import { parseContent, plainText } from "../../handlers/postContent";
+import { useEditorStore } from "../../store/editorState";
 
-const Editor = () => {
+const newPost: OutputData = {
+  blocks: [
+    {
+      type: "header",
+      data: { level: 1, text: "" },
+    },
+    {
+      type: "paragraph",
+      data: { text: "Tell your story here ..." }, // Placeholder text
+    },
+  ],
+};
+
+const Editor = ({ post }: { post?: Post }) => {
   const editor = useRef<EditorJS | null>(null);
   const autosaverRef = useRef<number | null>(null);
+  const { setSaveDraft, setEditing } = useEditorStore.getState();
 
   useEffect(() => {
     if (editor.current) return;
@@ -45,18 +62,7 @@ const Editor = () => {
         },
         underline: Underline, // ✅ Add Underline tool
       },
-      data: {
-        blocks: [
-          {
-            type: "header",
-            data: { level: 1, text: "" },
-          },
-          {
-            type: "paragraph",
-            data: { text: "Tell your story here ..." }, // Placeholder text
-          },
-        ],
-      },
+      data: post ? parseContent(post) : newPost,
       onReady: () => {
         setTimeout(() => {
           const firstParagraph = document.querySelector(
@@ -76,11 +82,17 @@ const Editor = () => {
         }, 100); // Short delay to ensure rendering
 
         startAutoSave();
+        setSaveDraft(saveDraft);
       },
     });
+    setEditing(
+      post ? { id: post.id, title: post.title, subHeading: post.subHeading } : null
+    );
 
     return () => {
       stopAutoSave();
+      setSaveDraft(null);
+      setEditing(null);
       editor.current?.destroy();
       editor.current = null;
     };
@@ -90,15 +102,10 @@ const Editor = () => {
     if (autosaverRef.current) return; // Prevent duplicate intervals
 
     autosaverRef.current = window.setInterval(async () => {
-      if (editor.current) {
-        try {
-          const data = await editor.current.save();
-          localStorage.setItem("blog", JSON.stringify(data));
-          saveHeading();
-          saveSubHeading();
-        } catch (error) {
-          console.error("Auto-save failed:", error);
-        }
+      try {
+        await saveDraft();
+      } catch (error) {
+        console.error("Auto-save failed:", error);
       }
     }, 5000); // Save every 5 seconds (1 second may be too frequent)
   };
@@ -111,33 +118,18 @@ const Editor = () => {
     }
   };
 
-  // Function to extract 2 lines from first 15 words and save in localstorage
-  const saveSubHeading = async () => {
-    if (editor.current) {
-      const data = await editor.current.save();
-      const firstParagraph = data.blocks.find(
-        (block) => block.type === "paragraph"
-      );
-      if (firstParagraph) {
-        const text = firstParagraph.data.text;
-        const subHeading = text
-          .split(" ")
-          .slice(0, 15)
-          .join(" ") + " ... ";
-        localStorage.setItem("subHeading", subHeading);
-      }
-    }
-  };
+  // Saves the post, its heading and its first 15 words in localstorage
+  const saveDraft = async () => {
+    if (!editor.current) return;
+    const data = await editor.current.save();
+    localStorage.setItem("blog", JSON.stringify(data));
 
-  // Function to extract heading from the data and save it in localstorage
-  const saveHeading = async () => {
-    if (editor.current) {
-      const data = await editor.current.save();
-      const heading = data.blocks.find((block) => block.type === "header");
-      if (heading) {
-        localStorage.setItem("heading", heading.data.text);
-      }
-    }
+    const heading = data.blocks.find((block) => block.type === "header");
+    localStorage.setItem("heading", plainText(heading?.data.text ?? ""));
+
+    const paragraph = data.blocks.find((block) => block.type === "paragraph");
+    const words = plainText(paragraph?.data.text ?? "").split(" ").slice(0, 15).join(" ");
+    localStorage.setItem("subHeading", words && words + " ... ");
   };
 
   return <div id="editorjs" className="font-gt-super p-5"></div>;

@@ -7,7 +7,8 @@ interface Blog {
   authorImg: string;
   title: string;
   isBookMarked: boolean;
-  likeCount: string;
+  likesCount: number;
+  comentCount: number;
   publishDate: string;
   readTime: string;
   subHeading: string;
@@ -28,7 +29,8 @@ const BlogList = ({ blogs }: BlogListProps) => {
             blogImg="https://miro.medium.com/v2/resize:fit:720/format:webp/1*5-m-7RBfW6YnEPIwTHJvPw.jpeg"
             title={blog.title}
             isBookMarked={blog.isBookMarked}
-            likeCount={blog.likeCount}
+            likesCount={blog.likesCount}
+            comentCount={blog.comentCount}
             publishDate={blog.publishDate}
             readTime={blog.readTime}
             subHeading={blog.subHeading}

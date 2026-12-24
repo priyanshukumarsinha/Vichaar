@@ -3,8 +3,10 @@ import { useIsAuthStore } from "../../store/isAuthState";
 import BlogNavbar from "../Blogs/Navbar/BlogNavbar";
 import Editor from "./Editor";
 import { useEffect } from "react";
+import { Post } from "../../handlers/postApi";
 
-const Write = () => {
+// Writes a new post, or edits the one it is given
+const Write = ({ post }: { post?: Post }) => {
   const isAuthenticated = useIsAuthStore((state) => state.isAuth);
 
   const navigate = useNavigate();
@@ -20,7 +22,7 @@ const Write = () => {
       {isAuthenticated ? (
         <div>
           <BlogNavbar />
-          <Editor />
+          <Editor post={post} />
         </div>
       ) : null}
     </div>

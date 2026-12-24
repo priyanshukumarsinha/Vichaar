@@ -1,7 +1,7 @@
 import BlogAuthor from "./BlogAuthor";
 import BlogHeading from "./BlogHeading";
 import BlogSubHeading from "./BlogSubHeading";
-import ReactionFragement from "./ReactionFragement";
+import { ReactNode } from "react";
 
 interface Blog {
   heading: string;
@@ -10,8 +10,7 @@ interface Blog {
   author: string;
   publishDate: string;
   readTime: string;
-  likeCount: string;
-  isBookMarked?: boolean;
+  children?: ReactNode;
 }
 
 const BlogIntro = ({
@@ -21,8 +20,7 @@ const BlogIntro = ({
   author,
   publishDate,
   readTime,
-  likeCount,
-  isBookMarked
+  children,
 }: Blog) => {
   return (
     <div className="py-12">
@@ -35,7 +33,7 @@ const BlogIntro = ({
         publishDate={publishDate}
         readTime={readTime}
       />
-      <ReactionFragement likeCount={likeCount} isBookMarked={isBookMarked ?? false} />
+      {children}
     </div>
   );
 };

@@ -11,10 +11,9 @@ A full-stack blogging platform where people can sign up, write formatted posts a
 - Sign up and sign in with an email or username
 - Rich-text editor for writing posts
 - Feed of posts, newest first, with an estimated read time
+- Likes and comments, and editing your own posts
 - Public profile pages
 - Account settings: update your details, change your password or delete your account
-
-In progress: likes, comments and editing published posts.
 
 ## Tech stack
 
@@ -76,16 +75,27 @@ All routes start with `/api/v1`. Routes marked "Yes" need an `Authorization: Bea
 | PUT | `/user/update` | Update your details | Yes |
 | PUT | `/user/password` | Change your password | Yes |
 | DELETE | `/user/delete` | Delete your account | Yes |
-| POST | `/user/u/:username` | Get a user and their posts | No |
+| POST | `/user/u/:username` | Get a public profile | No |
 | POST | `/blog/create` | Create a post | Yes |
 | GET | `/blog/blogs` | List posts | No |
 | GET | `/blog/b/:id` | Get one post | No |
 | GET | `/blog/u/:username` | List a user's posts | No |
+| PUT | `/blog` | Edit your post | Yes |
+| GET | `/blog/:id/like` | Check whether you liked a post | Yes |
+| POST | `/blog/:id/like` | Like a post, or take the like back | Yes |
+| GET | `/blog/:id/comments` | List comments, newest first | No |
+| POST | `/blog/:id/comment` | Add a comment | Yes |
+| DELETE | `/blog/:id/comment/:commentId` | Delete your comment | Yes |
 
 ## Security
 
 - Passwords are hashed with PBKDF2-SHA-256 and a random salt for each user. Older plain-text passwords are replaced with a hash at the next sign-in.
+- Post content is cleaned before it is shown, so a post cannot run code in a reader's browser.
 - Secrets are stored as Cloudflare Worker secrets and are not kept in this repository.
+
+## Tests
+
+Run `npm test` in `backend` and in `frontend`. The backend tests use a small in-memory database.
 
 ## Deploy the backend
 

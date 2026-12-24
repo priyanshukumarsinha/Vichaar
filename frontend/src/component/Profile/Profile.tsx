@@ -23,7 +23,8 @@ interface Blog {
   blogImg: string;
   title: string;
   isBookMarked: boolean;
-  likeCount: string;
+  likesCount: number;
+  comentCount: number;
   publishDate: string;
   readTime: string;
   subHeading: string;
@@ -128,7 +129,8 @@ const Profile = () => {
                         blogImg={blog.blogImg}
                         title={blog.title}
                         isBookMarked={blog.isBookMarked}
-                        likeCount={blog.likeCount}
+                        likesCount={blog.likesCount}
+                        comentCount={blog.comentCount}
                         publishDate={blog.publishDate}
                         readTime={blog.readTime}
                         subHeading={blog.subHeading}
@@ -147,7 +149,7 @@ const Profile = () => {
               </div>
             ) : (
               <ProfileSettings
-                email={user?.email || ""}
+                email={userStore?.email || ""}
                 username={user?.username || ""}
                 name={user?.name || ""}
                 onEmailClick={() => setShowEmail(true)}

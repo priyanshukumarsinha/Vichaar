@@ -4,58 +4,54 @@ import PopupClose from "../Popup/components/PopupClose";
 import WritePopupContainer from "./WritePopupContainer";
 import { RxCross1 } from "react-icons/rx";
 import { useIsAuthStore } from "../../store/isAuthState";
-import { BACKEND_URL } from "../../constant";
-import axios from "axios";
+import { createPost, errorMessage, updatePost } from "../../handlers/postApi";
+import { useEditorStore } from "../../store/editorState";
+import ErrorMessage from "../Popup/Email/ErrorMessage";
 import { useNavigate } from "react-router-dom";
 
 const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
   const user = useIsAuthStore((state) => (state.user))
-  const [heading, setHeading] = useState(localStorage.getItem("heading") || "");
-  const [subHeading, setSubHeading] = useState(localStorage.getItem("subHeading") || "");
+  const editing = useEditorStore((state) => state.editing);
+  const [heading, setHeading] = useState(
+    localStorage.getItem("heading") || editing?.title || ""
+  );
+  const [subHeading, setSubHeading] = useState(
+    editing ? editing.subHeading : localStorage.getItem("subHeading") || ""
+  );
   const [tags, setTags] = useState<string[]>([]);
-  // const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigation =useNavigate()
 
-  const publish = async() => {
-    // setLoading(true);
-    const blogData = JSON.parse(localStorage.getItem("blog") || "");
-    console.log(blogData)
-
-    const data = {
+  const publish = async () => {
+    setLoading(true);
+    setError("");
+    const post = {
       title: heading,
       subHeading,
-      content: JSON.stringify(blogData),
+      content: localStorage.getItem("blog") || "",
       published: true,
+    };
+
+    try {
+      if (editing) {
+        await updatePost(editing.id, post);
+      } else {
+        await createPost(post);
+      }
+    } catch (error) {
+      // keep the popup and the draft, so nothing written is lost
+      setError(errorMessage(error));
+      setLoading(false);
+      return;
     }
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
-    }
-
-    console.log("Blog Making in progress ...")
-    // send this data to backend to store in DB
-
-    const response = await axios.post(`${BACKEND_URL}/blog/create`, data, config);
-    console.log(response);
-
-    if(response.data.status === "error"){
-      console.log("Error in creating blog");
-    }
-    else{
-      console.log("Blog created successfully");
-      localStorage.removeItem("blog");
-      localStorage.removeItem("heading");
-      localStorage.removeItem("subHeading");
-      navigation("/me")
-    }
-
+    localStorage.removeItem("blog");
+    localStorage.removeItem("heading");
+    localStorage.removeItem("subHeading");
     setShowPreview(false);
-
-  }
-
+    navigation(editing ? `/blog/${editing.id}` : "/me");
+  };
 
   return (
     <WritePopupContainer>
@@ -140,10 +136,12 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
           </div>
           <BlogNavButton
             className="bg-green-600 text-white text-xs opacity-80"
+            disabled={loading}
             onClick={publish}
           >
-            Publish Now
+            {editing ? "Save changes" : "Publish Now"}
           </BlogNavButton>
+          {error && <ErrorMessage message={error} />}
         </div>
       </div>
     </WritePopupContainer>
