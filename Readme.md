@@ -12,6 +12,7 @@ A full-stack blogging platform where people can sign up, write formatted posts a
 - Rich-text editor for writing posts
 - Feed of posts, newest first, with an estimated read time
 - Likes and comments, and editing your own posts
+- "Ask this blog": answers a question from published posts and links the posts it used
 - Public profile pages
 - Account settings: update your details, change your password or delete your account
 
@@ -22,6 +23,7 @@ A full-stack blogging platform where people can sign up, write formatted posts a
 | Frontend | React, TypeScript, Tailwind CSS, Zustand, Editor.js, Vite |
 | Backend | Hono on Cloudflare Workers |
 | Database | PostgreSQL with Prisma ORM and Prisma Accelerate |
+| AI | Gemini for embeddings and answers, pgvector for search |
 | Validation | Zod |
 | Deployment | Vercel, Cloudflare Workers, Docker, GitHub Actions |
 
@@ -86,6 +88,9 @@ All routes start with `/api/v1`. Routes marked "Yes" need an `Authorization: Bea
 | GET | `/blog/:id/comments` | List comments, newest first | No |
 | POST | `/blog/:id/comment` | Add a comment | Yes |
 | DELETE | `/blog/:id/comment/:commentId` | Delete your comment | Yes |
+| POST | `/ask` | Answer a question from the posts, with sources | Yes |
+
+[How "Ask this blog" works](backend/README.md#ask-this-blog), with its limits and a 20-question test.
 
 ## Security
 
@@ -95,7 +100,7 @@ All routes start with `/api/v1`. Routes marked "Yes" need an `Authorization: Bea
 
 ## Tests
 
-Run `npm test` in `backend` and in `frontend`. The backend tests use a small in-memory database.
+Run `npm test` in `backend` and in `frontend`. The backend tests use a small in-memory database, and a temporary PostgreSQL for "Ask this blog". No keys are needed.
 
 ## Deploy the backend
 
@@ -105,9 +110,12 @@ npx prisma generate --no-engine
 npm run deploy
 npx wrangler secret put DATABASE_URL
 npx wrangler secret put JWT_SECRET
+npx wrangler secret put GEMINI_API_KEY   # only for "Ask this blog"
 ```
 
-Set the secrets after the first deploy that no longer has them in `wrangler.json`. The API will not work until both are set.
+Set the secrets after the first deploy that no longer has them in `wrangler.json`. The API will not work until `DATABASE_URL` and `JWT_SECRET` are set.
+
+"Ask this blog" also needs its tables. Run `npx prisma migrate deploy` once, with the two values in `backend/.env` described above. It only adds to the database: the pgvector extension, two tables and one view.
 
 ## Author
 

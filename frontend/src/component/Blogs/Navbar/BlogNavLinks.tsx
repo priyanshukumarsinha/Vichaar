@@ -4,7 +4,7 @@ import BlogNavButton from "./BlogNavButton";
 import { useAuthStore } from "../../../store/authState";
 import AuthPopup from "../../Popup/AuthPopup";
 // import { PiBellThin } from "react-icons/pi";
-import { CiSearch } from "react-icons/ci";
+import { CiChat1, CiSearch } from "react-icons/ci";
 import { useIsAuthStore } from "../../../store/isAuthState";
 import { useLocation, useNavigate } from "react-router-dom";
 import WritePopup from "../../Write/WritePopup";
@@ -31,6 +31,15 @@ const BlogNavLinks = () => {
   return (
     <nav className="flex gap-2 items-center">
       <AuthPopup />
+      {!isWriting && (
+        <BlogNavButton
+          className="flex items-center justify-center gap-2"
+          onClick={() => navigate("/ask")}
+        >
+          <CiChat1 className="text-2xl" title="Ask this blog" />
+          <span className="hidden sm:inline">Ask</span>
+        </BlogNavButton>
+      )}
       {
         // show the write button unless the editor is already open
         !isWriting ? (
