@@ -1,3 +1,5 @@
 # Copy to .dev.vars for local development. Never commit .dev.vars.
 DATABASE_URL="prisma+postgres://accelerate.prisma-data.net/?api_key=YOUR_KEY"
 JWT_SECRET="a long random string, for example from: openssl rand -base64 48"
+# Only for "Ask this blog". Everything else works without it.
+GEMINI_API_KEY="a key from https://aistudio.google.com/apikey"

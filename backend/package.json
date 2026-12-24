@@ -3,7 +3,8 @@
   "scripts": {
     "dev": "wrangler dev --local --host 192.168.1.30 --port 8787",
     "deploy": "wrangler deploy --minify",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "vite-node eval/run.ts"
   },
   "dependencies": {
     "@fntools/password": "^1.0.4",
@@ -16,6 +17,8 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250224.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-pgvector": "^0.2.0",
     "vitest": "^3.2.7",
     "wrangler": "^3.111.0"
   }

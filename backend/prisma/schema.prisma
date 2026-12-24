@@ -20,6 +20,7 @@ model User {
   posts    Post[]
   likedPosts   Like[]
   comments Comment[]
+  questions Question[]
 }
 
 model Post {
@@ -37,6 +38,7 @@ model Post {
   image     String?
   likes    Like[]
   comments Comment[]
+  chunks   Chunk[]
 
   author    User    @relation(fields: [authorId], references: [id])
 }
@@ -60,4 +62,29 @@ model Comment {
 
   post   Post   @relation(fields: [postId], references: [id])
   author User   @relation(fields: [authorId], references: [id])
+}
+
+// One searchable piece of a published post, used by "Ask this blog"
+model Chunk {
+  postId    String
+  textHash  String
+  position  Int
+  text      String
+  embedding Unsupported("vector(768)")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, textHash, position])
+}
+
+// When a user asked a question, to limit how many each person can ask.
+// The question itself is not stored.
+model Question {
+  id      String   @id @default(uuid())
+  userId  String
+  askedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([askedAt])
 }
