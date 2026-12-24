@@ -2,6 +2,7 @@ import { Context } from "hono";
 import { z } from "zod";
 import { answerFrom, embedChunks, embedQuestion } from "../utils/gemini";
 import { jsonResponse } from "../utils/jsonResponse";
+import { oneAtATime } from "../utils/oneAtATime";
 import { chunksOf, paragraphsOf } from "../utils/postText";
 
 const QUESTIONS_PER_PERSON = 20; // in any 24 hours
@@ -13,15 +14,16 @@ const askSchema = z.object({
 });
 
 // Records the question and returns true, or returns false when a limit is reached
-const countQuestion = async (prisma: any, userId: string): Promise<boolean> => {
-  await prisma.$executeRaw`DELETE FROM "Question" WHERE "askedAt" < CURRENT_TIMESTAMP - INTERVAL '1 day'`;
-  const added = await prisma.$executeRaw`
-    INSERT INTO "Question" ("id", "userId")
-    SELECT ${crypto.randomUUID()}::text, ${userId}::text
-    WHERE (SELECT count(*) FROM "Question" WHERE "userId" = ${userId}::text) < ${QUESTIONS_PER_PERSON}::int
-      AND (SELECT count(*) FROM "Question") < ${QUESTIONS_IN_TOTAL}::int`;
-  return added === 1;
-};
+const countQuestion = (prisma: any, userId: string): Promise<boolean> =>
+  oneAtATime(prisma, "questions", async (tx) => {
+    await tx.$executeRaw`DELETE FROM "Question" WHERE "askedAt" < CURRENT_TIMESTAMP - INTERVAL '1 day'`;
+    const added = await tx.$executeRaw`
+      INSERT INTO "Question" ("id", "userId")
+      SELECT ${crypto.randomUUID()}::text, ${userId}::text
+      WHERE (SELECT count(*) FROM "Question" WHERE "userId" = ${userId}::text) < ${QUESTIONS_PER_PERSON}::int
+        AND (SELECT count(*) FROM "Question") < ${QUESTIONS_IN_TOTAL}::int`;
+    return added === 1;
+  });
 
 // Prepares new and edited posts for searching, ten at a time. A post needs it
 // when it has no chunks for its current text, so nothing extra has to happen

@@ -1,6 +1,7 @@
 import { Context } from "hono";
 import { failed } from "../utils/failed";
 import { jsonResponse } from "../utils/jsonResponse";
+import { oneAtATime } from "../utils/oneAtATime";
 
 const MAX_BYTES = 500_000; // the browser makes pictures smaller first
 const IMAGES_PER_DAY = 40; // for each person
@@ -30,14 +31,17 @@ export const uploadImage = async (c: Context) => {
     const type = typeOf(data);
     if (!type) return jsonResponse(c, 400, "error", "Use a PNG, JPEG, WebP or GIF picture");
 
-    const today = await prisma.image.count({
-      where: { userId, createdAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+    const id = await oneAtATime(prisma, `pictures ${userId}`, async (tx) => {
+      const today = await tx.image.count({
+        where: { userId, createdAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+      });
+      if (today >= IMAGES_PER_DAY) return null;
+      return (await tx.image.create({ data: { type, data, userId }, select: { id: true } })).id as string;
     });
-    if (today >= IMAGES_PER_DAY) {
+    if (!id) {
       return jsonResponse(c, 429, "error", "You reached today's limit for pictures. Please try again tomorrow.");
     }
 
-    const { id } = await prisma.image.create({ data: { type, data, userId }, select: { id: true } });
     return jsonResponse(c, 201, "success", "Picture saved", {
       url: `${new URL(c.req.url).origin}/api/v1/image/${id}`,
     });

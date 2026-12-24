@@ -2,6 +2,7 @@ import { Context } from "hono";
 import { z } from "zod";
 import { failed } from "../utils/failed";
 import { jsonResponse } from "../utils/jsonResponse";
+import { oneAtATime } from "../utils/oneAtATime";
 import { paragraphsOf } from "../utils/postText";
 
 const WORDS_PER_MINUTE = 200;
@@ -217,20 +218,15 @@ export const likePost = async (c: Context) => {
       return jsonResponse(c, 404, "error", "Post not found");
     }
 
-    const removed = await prisma.like.deleteMany({ where: { userId, postId } });
-    const liked = removed.count === 0;
-    if (liked) {
-      // two fast clicks must not fail
-      await prisma.like.upsert({
-        where: { userId_postId: { userId, postId } },
-        create: { userId, postId },
-        update: {},
-      });
-    }
+    const { liked, likesCount } = await oneAtATime(prisma, `post ${postId}`, async (tx) => {
+      const removed = await tx.like.deleteMany({ where: { userId, postId } });
+      if (removed.count === 0) await tx.like.create({ data: { userId, postId } });
 
-    // count again instead of adding one, so the total corrects itself
-    const likesCount = await prisma.like.count({ where: { postId } });
-    await prisma.post.update({ where: { id: postId }, data: { likesCount } });
+      // count again instead of adding one, so the total corrects itself
+      const likesCount = await tx.like.count({ where: { postId } });
+      await tx.post.update({ where: { id: postId }, data: { likesCount } });
+      return { liked: removed.count === 0, likesCount };
+    });
 
     return jsonResponse(c, 200, "success", liked ? "Post liked" : "Like removed", {
       liked,
@@ -265,17 +261,19 @@ export const commentOnPost = async (c: Context) => {
       return jsonResponse(c, 404, "error", "User not found");
     }
 
-    const newComment = await prisma.comment.create({
-      data: {
-        content: comment,
-        postId,
-        authorId: userId,
-        authorName: author.name || author.username,
-      },
+    const newComment = await oneAtATime(prisma, `post ${postId}`, async (tx) => {
+      const added = await tx.comment.create({
+        data: {
+          content: comment,
+          postId,
+          authorId: userId,
+          authorName: author.name || author.username,
+        },
+      });
+      const comentCount = await tx.comment.count({ where: { postId } });
+      await tx.post.update({ where: { id: postId }, data: { comentCount } });
+      return added;
     });
-
-    const comentCount = await prisma.comment.count({ where: { postId } });
-    await prisma.post.update({ where: { id: postId }, data: { comentCount } });
 
     return jsonResponse(c, 201, "success", "Comment added successfully", {
       comment: newComment,
@@ -328,10 +326,11 @@ export const deleteComment = async (c: Context) => {
       return jsonResponse(c, 403, "error", "Unauthorized");
     }
 
-    await prisma.comment.delete({ where: { id: commentId } });
-
-    const comentCount = await prisma.comment.count({ where: { postId } });
-    await prisma.post.update({ where: { id: postId }, data: { comentCount } });
+    await oneAtATime(prisma, `post ${postId}`, async (tx) => {
+      await tx.comment.deleteMany({ where: { id: commentId } }); // a second click finds nothing to delete
+      const comentCount = await tx.comment.count({ where: { postId } });
+      await tx.post.update({ where: { id: postId }, data: { comentCount } });
+    });
 
     return jsonResponse(c, 200, "success", "Comment deleted successfully");
   } catch (error) {
@@ -417,22 +416,21 @@ export const bookmarkPost = async (c: Context) => {
     const userId = c.get("userId");
     const postId = c.req.param("id")!;
 
-    const removed = await prisma.bookmark.deleteMany({ where: { userId, postId } });
-    if (removed.count === 0) {
-      const post = await prisma.post.findUnique({ where: { id: postId } });
-      if (!post || !post.published) {
-        return jsonResponse(c, 404, "error", "Post not found");
-      }
-      // two fast clicks must not fail
-      await prisma.bookmark.upsert({
-        where: { userId_postId: { userId, postId } },
-        create: { userId, postId },
-        update: {},
-      });
-    }
+    const result = await oneAtATime(prisma, `bookmarks ${userId}`, async (tx) => {
+      const removed = await tx.bookmark.deleteMany({ where: { userId, postId } });
+      if (removed.count > 0) return "removed";
 
-    return jsonResponse(c, 200, "success", removed.count ? "Bookmark removed" : "Post saved", {
-      bookmarked: removed.count === 0,
+      const post = await tx.post.findUnique({ where: { id: postId } });
+      if (!post || !post.published) return "missing";
+      await tx.bookmark.create({ data: { userId, postId } });
+      return "saved";
+    });
+
+    if (result === "missing") {
+      return jsonResponse(c, 404, "error", "Post not found");
+    }
+    return jsonResponse(c, 200, "success", result === "removed" ? "Bookmark removed" : "Post saved", {
+      bookmarked: result === "saved",
     });
   } catch (error) {
     return failed(c, "saving bookmark", error);

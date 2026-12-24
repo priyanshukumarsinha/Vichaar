@@ -29,3 +29,7 @@ npm run eval
 ```
 
 The set has 14 ordinary questions, one post that tries to trick the AI and five questions that must not be answered.
+
+## Speed
+
+Measurements on a local copy, and the problems they found, are in [docs/LOAD_TEST.md](docs/LOAD_TEST.md).
