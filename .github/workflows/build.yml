@@ -27,3 +27,22 @@ jobs:
       - name: Run Build
         working-directory: frontend
         run: npm run build
+
+  backend-tests:
+    name: Test the backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Use Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Run Tests
+        working-directory: backend
+        run: npm test

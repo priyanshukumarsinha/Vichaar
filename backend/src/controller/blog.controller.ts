@@ -3,26 +3,16 @@ import { jsonResponse } from "../utils/jsonResponse";
 import { createPostInput, updatePostInput } from "vichaar-common";
 import { z } from "zod";
 
-/*
-
-model Post {
-  id        String  @id @default(uuid())
-  title     String
-  content   String
-  published Boolean @default(false)
-  authorId  String
-  authorName String
-  publishDate DateTime @default(now())
-  readTime Int @default(0)
-  likes     Int @default(0)
-  comentCount Int @default(0)
-  image     String?
-
-  author    User    @relation(fields: [authorId], references: [id])
-}
-
-
-*/
+// Wrong input is the caller's mistake (400). Anything else is ours (500).
+const failed = (c: Context, action: string, error: unknown) => {
+  if (error instanceof z.ZodError) {
+    return jsonResponse(c, 400, "error", "Please check the details you sent", {
+      issues: error.issues.map((issue) => issue.message),
+    });
+  }
+  console.error(`Error ${action}:`, error);
+  return jsonResponse(c, 500, "error", "Internal Server Error");
+};
 
 const blogSchema = z.object({
   title: z.string().min(3).max(255),
@@ -65,6 +55,7 @@ export const createBlog = async (c: Context) => {
         authorId: userId,
         authorName: author?.name,
         subHeading: validatedBody.subHeading || "",
+        image: validatedBody.image,
         readTime,
       },
     });
@@ -75,8 +66,7 @@ export const createBlog = async (c: Context) => {
 
     return jsonResponse(c, 201, "success", "Post created successfully", post);
   } catch (error) {
-    console.error("Error creating user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "creating post", error);
   }
 };
 
@@ -138,8 +128,7 @@ export const updateBlog = async (c: Context) => {
       updatedPost
     );
   } catch (error) {
-    console.error("Error updating user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "updating post", error);
   }
 };
 
@@ -160,8 +149,9 @@ export const getBlog = async (c: Context) => {
       },
     });
 
-    if (!blog) {
-      return jsonResponse(c, 400, "error", "Blog Not Found!!");
+    // a draft looks the same as a missing post
+    if (!blog || !blog.published) {
+      return jsonResponse(c, 404, "error", "Blog Not Found!!");
     }
 
     // return blog
@@ -174,223 +164,135 @@ export const getBlog = async (c: Context) => {
   }
 };
 
-// like a blog post
+// like a blog post, or take the like back
 export const likePost = async (c: Context) => {
-  const prisma = c.get("prisma");
   try {
-    // Extract user Id
+    const prisma = c.get("prisma");
     const userId = c.get("userId");
-
-    // Extract post Id
     const postId = c.req.param("id");
 
-    // check if post exists
-    const post = await prisma.post.findUnique({
-      where: {
-        id: postId,
-      },
-    });
+    const post = await prisma.post.findUnique({ where: { id: postId } });
 
-    if (!post) {
+    if (!post || !post.published) {
       return jsonResponse(c, 404, "error", "Post not found");
     }
 
-    // check if user has already liked the post
-    const like = await prisma.like.findFirst({
-      where: {
-        userId,
-        postId,
-      },
-    });
+    const like = await prisma.like.findFirst({ where: { userId, postId } });
 
     if (like) {
-      // delete like : dislike the post
-      await prisma.like.delete({
-        where: {
-          id: like.id,
-        },
-      });
-
-      // decrement the like count
-      await prisma.post.update({
-        where: {
-          id: postId,
-        },
-        data: {
-          likes: {
-            decrement: 1,
-          },
-        },
-      });
-
-      return jsonResponse(c, 200, "success", "Post disliked successfully");
+      await prisma.like.delete({ where: { id: like.id } });
+    } else {
+      await prisma.like.create({ data: { userId, postId } });
     }
 
-    // like the post
-    await prisma.like.create({
-      data: {
-        userId,
-        postId,
-      },
-    });
+    // count again instead of adding one, so the total corrects itself
+    const likesCount = await prisma.like.count({ where: { postId } });
+    await prisma.post.update({ where: { id: postId }, data: { likesCount } });
 
-    // increment the like count
-    await prisma.post.update({
-      where: {
-        id: postId,
-      },
-      data: {
-        likes: {
-          increment: 1,
-        },
-      },
+    return jsonResponse(c, 200, "success", like ? "Like removed" : "Post liked", {
+      liked: !like,
+      likesCount,
     });
-
-    return jsonResponse(c, 200, "success", "Post liked successfully");
   } catch (error) {
-    console.error("Error liking post:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "liking post", error);
   }
 };
+
+const commentSchema = z.object({
+  comment: z.string().trim().min(1).max(2000),
+});
 
 // comment on a blog post
 export const commentOnPost = async (c: Context) => {
-  const prisma = c.get("prisma");
   try {
-    // Extract user Id
+    const prisma = c.get("prisma");
     const userId = c.get("userId");
-
-    // Extract post Id
     const postId = c.req.param("id");
+    const { comment } = commentSchema.parse(await c.req.json());
 
-    // Extract comment
-    const body = await c.req.json();
-    const comment = body.comment;
+    const post = await prisma.post.findUnique({ where: { id: postId } });
 
-    // check if post exists
-    const post = await prisma.post.findUnique({
-      where: {
-        id: postId,
-      },
-    });
-
-    if (!post) {
+    if (!post || !post.published) {
       return jsonResponse(c, 404, "error", "Post not found");
     }
 
-    // create the comment
+    const author = await prisma.user.findUnique({ where: { id: userId } });
+
+    if (!author) {
+      return jsonResponse(c, 404, "error", "User not found");
+    }
+
     const newComment = await prisma.comment.create({
       data: {
-        userId,
+        content: comment,
         postId,
-        comment,
+        authorId: userId,
+        authorName: author.name || author.username,
       },
     });
 
-    // increment the comment count
-    await prisma.post.update({
-      where: {
-        id: postId,
-      },
-      data: {
-        comentCount: {
-          increment: 1,
-        },
-      },
-    });
+    const comentCount = await prisma.comment.count({ where: { postId } });
+    await prisma.post.update({ where: { id: postId }, data: { comentCount } });
 
-    return jsonResponse(c, 200, "success", "Comment added successfully", {
+    return jsonResponse(c, 201, "success", "Comment added successfully", {
       comment: newComment,
     });
   } catch (error) {
-    console.error("Error commenting on post:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "commenting on post", error);
   }
 };
 
-// get comments on a blog post
+// get comments on a blog post, newest first
 export const getComments = async (c: Context) => {
-  const prisma = c.get("prisma");
   try {
-    // Extract post Id
+    const prisma = c.get("prisma");
     const postId = c.req.param("id");
 
-    // check if post exists
-    const post = await prisma.post.findUnique({
-      where: {
-        id: postId,
-      },
-    });
+    const post = await prisma.post.findUnique({ where: { id: postId } });
 
-    if (!post) {
+    if (!post || !post.published) {
       return jsonResponse(c, 404, "error", "Post not found");
     }
 
-    // get comments
     const comments = await prisma.comment.findMany({
-      where: {
-        postId,
-      },
+      where: { postId },
+      orderBy: { publishDate: "desc" },
     });
 
     return jsonResponse(c, 200, "success", "Comments fetched successfully", {
       comments,
     });
   } catch (error) {
-    console.error("Error fetching comments:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "fetching comments", error);
   }
 };
 
-// delete a comment
+// delete your own comment
 export const deleteComment = async (c: Context) => {
-  const prisma = c.get("prisma");
   try {
-    // Extract user Id
+    const prisma = c.get("prisma");
     const userId = c.get("userId");
+    const postId = c.req.param("id");
+    const commentId = c.req.param("commentId");
 
-    // Extract comment Id
-    const commentId = c.req.param("id");
+    const comment = await prisma.comment.findUnique({ where: { id: commentId } });
 
-    // check if comment exists
-    const comment = await prisma.comment.findUnique({
-      where: {
-        id: commentId,
-      },
-    });
-
-    if (!comment) {
+    if (!comment || comment.postId !== postId) {
       return jsonResponse(c, 404, "error", "Comment not found");
     }
 
-    // check if user is the author of the comment
-    if (comment.userId !== userId) {
+    if (comment.authorId !== userId) {
       return jsonResponse(c, 403, "error", "Unauthorized");
     }
 
-    // delete comment
-    await prisma.comment.delete({
-      where: {
-        id: commentId,
-      },
-    });
+    await prisma.comment.delete({ where: { id: commentId } });
 
-    // decrement the comment count
-    await prisma.post.update({
-      where: {
-        id: comment.postId,
-      },
-      data: {
-        comentCount: {
-          decrement: 1,
-        },
-      },
-    });
+    const comentCount = await prisma.comment.count({ where: { postId } });
+    await prisma.post.update({ where: { id: postId }, data: { comentCount } });
 
     return jsonResponse(c, 200, "success", "Comment deleted successfully");
   } catch (error) {
-    console.error("Error deleting comment:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "deleting comment", error);
   }
 };
 
@@ -401,12 +303,11 @@ export const getBlogs = async (c: Context) => {
     // get all blogs sorted by time
 
     const blogs = await prisma.post.findMany({
+      where: { published: true },
       orderBy: {
         publishDate: "desc",
       },
     });
-
-    console.log(blogs);
 
     return jsonResponse(c, 200, "success", "Blogs fetched successfully", {
       blogs,
@@ -439,6 +340,7 @@ export const getUserBlogs = async (c: Context) => {
     const blogs = await prisma.post.findMany({
       where: {
         authorId: user.id,
+        published: true,
       },
     });
 

@@ -1,21 +1,21 @@
-import { Context } from "hono";
-import { jsonResponse } from "../utils/jsonResponse";
+import { Context, Next } from "hono";
 import { verify } from "hono/jwt";
+import { jsonResponse } from "../utils/jsonResponse";
 
-export const authMiddleware = async (c: Context, next: Function) => {
-  const jwt = c.req.header("Authorization");
+// Lets a request through only with a valid "Authorization: Bearer <token>" header
+export const authMiddleware = async (c: Context, next: Next) => {
+  const [scheme, token] = (c.req.header("Authorization") ?? "").split(" ");
 
-  if (!jwt) {
-    return jsonResponse(c, 400, "error", "Unauthorized");
+  if (scheme !== "Bearer" || !token) {
+    return jsonResponse(c, 401, "error", "Please sign in first");
   }
 
-  const token = jwt.split(" ")[1];
-  const payload = await verify(token, c.env.JWT_SECRET);
-
-  if (!payload) {
-    return jsonResponse(c, 400, "error", "Unauthorized");
+  try {
+    const payload = await verify(token, c.env.JWT_SECRET, "HS256");
+    c.set("userId", payload.id);
+  } catch {
+    return jsonResponse(c, 401, "error", "Please sign in again");
   }
 
-  c.set("userId", payload.id);
   await next();
 };

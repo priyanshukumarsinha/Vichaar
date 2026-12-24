@@ -16,17 +16,17 @@ const blog = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
 blog.post("/create", authMiddleware, createBlog);
 
-blog.put("/", updateBlog);
+blog.put("/", authMiddleware, updateBlog);
 
 blog.get("/b/:id", getBlog);
 
-blog.post(":id/comment", commentOnPost);
+blog.post("/:id/comment", authMiddleware, commentOnPost);
 
-blog.get(":id/comments", getComments);
+blog.get("/:id/comments", getComments);
 
-blog.delete(":id/comment/:commentId", deleteComment);
+blog.delete("/:id/comment/:commentId", authMiddleware, deleteComment);
 
-blog.post(":id/like", likePost);
+blog.post("/:id/like", authMiddleware, likePost);
 
 blog.get("/blogs", getBlogs);
 
