@@ -1,1 +1,104 @@
-Hello Vichaar
+# Vichaar
+
+A full-stack blogging platform where people can sign up, write formatted posts and read what others publish.
+
+[Live site](https://vichaar.0xpks.site)
+
+![Vichaar home page](project.png)
+
+## Features
+
+- Sign up and sign in with an email or username
+- Rich-text editor for writing posts
+- Feed of posts, newest first, with an estimated read time
+- Public profile pages
+- Account settings: update your details, change your password or delete your account
+
+In progress: likes, comments and editing published posts.
+
+## Tech stack
+
+| Part | Built with |
+| --- | --- |
+| Frontend | React, TypeScript, Tailwind CSS, Zustand, Editor.js, Vite |
+| Backend | Hono on Cloudflare Workers |
+| Database | PostgreSQL with Prisma ORM and Prisma Accelerate |
+| Validation | Zod |
+| Deployment | Vercel, Cloudflare Workers, Docker, GitHub Actions |
+
+## Project structure
+
+```
+frontend/   React app
+backend/    Hono API and Prisma schema
+common/     Shared Zod schemas, published as vichaar-common
+```
+
+## Run it locally
+
+You need Node.js 20 or later, a PostgreSQL database and a Prisma Accelerate connection string.
+
+### Backend
+
+```bash
+cd backend
+npm install
+cp .dev.vars.example .dev.vars   # add your own values
+npx prisma generate --no-engine
+npx wrangler dev
+```
+
+To create the tables, add two values to `backend/.env`, then run `npx prisma migrate deploy`:
+
+- `DATABASE_URL`: the Accelerate connection string
+- `DIRECT_URL`: the direct PostgreSQL connection string
+
+The API runs at `http://localhost:8787`.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The app uses the deployed API by default. To use your local one, change `BACKEND_URL` in `frontend/src/constant.ts`.
+
+## API
+
+All routes start with `/api/v1`. Routes marked "Yes" need an `Authorization: Bearer <token>` header.
+
+| Method | Route | What it does | Sign-in needed |
+| --- | --- | --- | --- |
+| POST | `/user/signup` | Create an account | No |
+| POST | `/user/signin` | Sign in and get a token | No |
+| PUT | `/user/update` | Update your details | Yes |
+| PUT | `/user/password` | Change your password | Yes |
+| DELETE | `/user/delete` | Delete your account | Yes |
+| POST | `/user/u/:username` | Get a user and their posts | No |
+| POST | `/blog/create` | Create a post | Yes |
+| GET | `/blog/blogs` | List posts | No |
+| GET | `/blog/b/:id` | Get one post | No |
+| GET | `/blog/u/:username` | List a user's posts | No |
+
+## Security
+
+- Passwords are hashed with PBKDF2-SHA-256 and a random salt for each user. Older plain-text passwords are replaced with a hash at the next sign-in.
+- Secrets are stored as Cloudflare Worker secrets and are not kept in this repository.
+
+## Deploy the backend
+
+```bash
+cd backend
+npx prisma generate --no-engine
+npm run deploy
+npx wrangler secret put DATABASE_URL
+npx wrangler secret put JWT_SECRET
+```
+
+Set the secrets after the first deploy that no longer has them in `wrangler.json`. The API will not work until both are set.
+
+## Author
+
+[Priyanshu Kumar Sinha](https://0xpks.site)
