@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { sign } from "hono/jwt";
 import { beforeEach, describe, expect, it } from "vitest";
 import { blog } from "../src/router/blog.routes";
+import { userRoute } from "../src/router/user.routes";
 import { fakePrisma } from "./fakePrisma";
 
 const env = { JWT_SECRET: "only-for-tests" };
@@ -33,6 +34,7 @@ beforeEach(async () => {
     await next();
   });
   app.route("/blog", blog);
+  app.route("/user", userRoute);
 
   const a = await db.user.create({ data: { name: "Asha", username: "asha", email: "a@test", password: "x" } });
   const r = await db.user.create({ data: { name: "Ravi", username: "ravi", email: "r@test", password: "x" } });
@@ -74,6 +76,12 @@ describe("posts", () => {
     expect(db.post.rows[0].title).toBe("Changed");
   });
 
+  it("save the new subtitle and reading time when edited", async () => {
+    const change = { id: post.id, title: "Changed", content: "a".repeat(900), published: true, subHeading: "New subtitle" };
+    await call("PUT", "", asha, change);
+    expect(db.post.rows[0]).toMatchObject({ subHeading: "New subtitle", readTime: 5 });
+  });
+
   it("explain wrong input with a 400", async () => {
     expect((await call("POST", "/create", asha, { title: "x", content: "y" })).status).toBe(400);
   });
@@ -88,7 +96,24 @@ describe("drafts", () => {
   });
 });
 
+describe("public profile", () => {
+  it("shows no email, password or drafts", async () => {
+    const res = await app.request("/user/u/asha", { method: "POST" }, env);
+    const { data } = (await res.json()) as any;
+    expect(Object.keys(data.user).sort()).toEqual(["id", "name", "username"]);
+  });
+});
+
 describe("likes", () => {
+  it("tell a reader whether they liked the post", async () => {
+    expect((await call("GET", `/${post.id}/like`)).status).toBe(401);
+    expect((await call("GET", `/${post.id}/like`, ravi)).body.data).toEqual({ liked: false, likesCount: 0 });
+    await call("POST", `/${post.id}/like`, ravi);
+    expect((await call("GET", `/${post.id}/like`, ravi)).body.data).toEqual({ liked: true, likesCount: 1 });
+    expect((await call("GET", `/${post.id}/like`, asha)).body.data.liked).toBe(false);
+    expect((await call("GET", `/${draft.id}/like`, asha)).status).toBe(404);
+  });
+
   it("count each person once and can be taken back", async () => {
     expect((await call("POST", `/${post.id}/like`, asha)).body.data).toEqual({ liked: true, likesCount: 1 });
     expect((await call("POST", `/${post.id}/like`, ravi)).body.data).toEqual({ liked: true, likesCount: 2 });

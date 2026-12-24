@@ -14,6 +14,8 @@ const failed = (c: Context, action: string, error: unknown) => {
   return jsonResponse(c, 500, "error", "Internal Server Error");
 };
 
+const readTimeOf = (content: string) => Math.ceil(content.length / 200);
+
 const blogSchema = z.object({
   title: z.string().min(3).max(255),
   content: z.string().min(3),
@@ -44,7 +46,7 @@ export const createBlog = async (c: Context) => {
     }
 
     // calculate read time
-    const readTime = Math.ceil(validatedBody.content.length / 200);
+    const readTime = readTimeOf(validatedBody.content);
 
     // Create the blog post
     const post = await prisma.post.create({
@@ -75,6 +77,7 @@ const updateBlogSchema = z.object({
   title: z.string().min(3).max(255),
   content: z.string().min(3),
   published: z.boolean(),
+  subHeading: z.string().optional(),
 });
 
 export const updateBlog = async (c: Context) => {
@@ -113,6 +116,8 @@ export const updateBlog = async (c: Context) => {
         title: validatedBody.title,
         content: validatedBody.content,
         published: validatedBody.published,
+        subHeading: validatedBody.subHeading ?? post.subHeading,
+        readTime: readTimeOf(validatedBody.content),
       },
     });
 
@@ -161,6 +166,30 @@ export const getBlog = async (c: Context) => {
   } catch (error) {
     console.error("Error fetching user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
+  }
+};
+
+// has the signed-in user liked this post?
+export const getLike = async (c: Context) => {
+  try {
+    const prisma = c.get("prisma");
+    const userId = c.get("userId");
+    const postId = c.req.param("id");
+
+    const post = await prisma.post.findUnique({ where: { id: postId } });
+
+    if (!post || !post.published) {
+      return jsonResponse(c, 404, "error", "Post not found");
+    }
+
+    const like = await prisma.like.findFirst({ where: { userId, postId } });
+
+    return jsonResponse(c, 200, "success", "Like fetched successfully", {
+      liked: !!like,
+      likesCount: post.likesCount,
+    });
+  } catch (error) {
+    return failed(c, "fetching like", error);
   }
 };
 

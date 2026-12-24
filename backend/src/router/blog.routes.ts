@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { createBlog, getBlog, updateBlog, commentOnPost, deleteComment, getComments, likePost, getBlogs, getUserBlogs } from "../controller/blog.controller";
+import { createBlog, getBlog, updateBlog, commentOnPost, deleteComment, getComments, getLike, likePost, getBlogs, getUserBlogs } from "../controller/blog.controller";
 import { authMiddleware } from "../middlewares/authMiddleware";
 
 type Bindings = {
@@ -25,6 +25,8 @@ blog.post("/:id/comment", authMiddleware, commentOnPost);
 blog.get("/:id/comments", getComments);
 
 blog.delete("/:id/comment/:commentId", authMiddleware, deleteComment);
+
+blog.get("/:id/like", authMiddleware, getLike);
 
 blog.post("/:id/like", authMiddleware, likePost);
 

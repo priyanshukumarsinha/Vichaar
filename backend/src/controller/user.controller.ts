@@ -351,9 +351,6 @@ export const getUserusername = async (c: Context) => {
       where: {
         username,
       },
-      include: {
-        posts: true, // Include posts in the response
-      },
     });
 
     // check if user exists
@@ -361,11 +358,11 @@ export const getUserusername = async (c: Context) => {
       return jsonResponse(c, 404, "error", "User not found");
     }
 
-    // hide password
-    delete user.password;
+    // anyone can open this, so send only what a public profile shows
+    const { id, name, pronouns, bio } = user;
 
     return jsonResponse(c, 200, "success", "User found", {
-      user,
+      user: { id, name, username, pronouns, bio },
     });
   } catch (error) {
     console.error("Error getting user:", error);
