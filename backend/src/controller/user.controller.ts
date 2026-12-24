@@ -1,341 +1,178 @@
 import { Context } from "hono";
-import { jsonResponse } from "../utils/jsonResponse";
 import { sign } from "hono/jwt";
 import { z } from "zod";
-
+import { failed } from "../utils/failed";
+import { jsonResponse } from "../utils/jsonResponse";
 import { hashPassword, isHashed, verifyPassword } from "../utils/password";
 
-import { signinInput, signupInput } from "vichaar-common";
+const SIGNED_IN_FOR = 30 * 24 * 60 * 60; // 30 days, in seconds
 
-const createUserSchema = z.object({
-  email: z.string().email(),
-  name: z.string().min(3).optional(),
-  password: z.string().min(6),
-  username: z.string().min(3),
+const email = z.string().trim().email("Enter a valid email address");
+const name = z.string().trim().min(1, "Enter your name").max(60, "Keep the name under 60 characters");
+const password = z.string().min(6, "Use a password of at least 6 characters").max(200, "The password is too long");
+const username = z
+  .string()
+  .trim()
+  .regex(/^[a-zA-Z0-9_.-]{3,30}$/, "Use 3 to 30 letters, numbers, dots, dashes or underscores for the username");
+
+const tokenFor = (c: Context, id: string) =>
+  sign({ id, exp: Math.floor(Date.now() / 1000) + SIGNED_IN_FOR }, c.env.JWT_SECRET, "HS256");
+
+// What the person sees about their own account. Never the password.
+const account = ({ id, email, name, username, pronouns, bio }: any) => ({
+  id, email, name, username, pronouns, bio,
 });
 
+// Two people can pick the same name at the same moment. The database stops the second.
+const isTaken = (error: any) => error?.code === "P2002";
+
 export const createUser = async (c: Context) => {
-  const prisma = c.get("prisma");
-
   try {
-    // ✅ Parse Request Data
-    const body = await c.req.json();
-    const parsed = createUserSchema.safeParse(body);
+    const input = z.object({ email, name: name.optional(), password, username }).parse(await c.req.json());
 
-    if (!parsed.success) {
-      return jsonResponse(
-        c,
-        400,
-        "error",
-        "Invalid Email, Password or Username",
-        {
-          errors: parsed.error.flatten().fieldErrors, // 🔹 Simplify zod errors
-        }
-      );
-    }
-
-    // ✅ Check if User Exists
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        // ✅ `where` is required
-        OR: [{ email: body.email }, { username: body.username }],
-      },
+    const user = await c.get("prisma").user.create({
+      data: { ...input, name: input.name ?? input.username, password: await hashPassword(input.password) },
     });
-
-    if (existingUser) {
-      return jsonResponse(c, 400, "error", "User already exists");
-    }
-
-    // ✅ Create New User, using only the validated fields
-    const user = await prisma.user.create({
-      data: {
-        ...parsed.data,
-        password: await hashPassword(parsed.data.password),
-      },
-    });
-
-    // JWT
-    const token = await sign({ id: user.id }, c.env.JWT_SECRET).catch((err) => {
-      console.error("JWT Signing Error:", err);
-      return null;
-    });
-
-    if (!token) {
-      return jsonResponse(c, 500, "error", "JWT Generation Failed");
-    }
 
     return jsonResponse(c, 201, "success", "User created", {
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        username: user.username,
-      },
-      token,
+      user: account(user),
+      token: await tokenFor(c, user.id),
     });
   } catch (error) {
-    console.error("Error creating user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    if (isTaken(error)) return jsonResponse(c, 400, "error", "That email or username is already taken");
+    return failed(c, "creating user", error);
   }
 };
 
-const loginUserSchema = z.object({
-  email: z.string().email().optional(),
-  password: z.string().min(6),
-  username: z.string().min(3).optional(),
-});
-
+// sign in with an email or a username
 export const loginUser = async (c: Context) => {
-  const prisma = c.get("prisma");
-
   try {
-    // parsing request data
-    const body = await c.req.json();
-    const parsed = loginUserSchema.safeParse(body);
+    const prisma = c.get("prisma");
+    const input = z
+      .object({ email: z.string().trim().optional(), username: z.string().trim().optional(), password: z.string() })
+      .parse(await c.req.json());
+    const login = input.email || input.username;
 
-    body.email = body.email || body.username;
-
-    if (!parsed.success) {
-      return jsonResponse(c, 400, "error", "Invalid data", {
-        errors: parsed.error.flatten().fieldErrors, // 🔹 Simplify zod errors
-      });
+    if (!login || !input.password) {
+      return jsonResponse(c, 400, "error", "Enter your email or username, and your password");
     }
 
-    // find user by email if email is provided
-    // else find user by username if username is provided
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [{ email: body.email }, { username: body.email }],
-      },
-      include: {
-        posts: true, // Include posts in the response
-      },
-    });
+    const user =
+      (await prisma.user.findUnique({ where: { email: login } })) ??
+      (await prisma.user.findUnique({ where: { username: login } }));
 
-    //  check if user exists
-    if (!user) {
-      return jsonResponse(
-        c,
-        400,
-        "error",
-        "User with this email does not exist"
-      );
-    }
-
-    //   compare password
-    const isPasswordCorrect = await verifyPassword(
-      body.password,
-      user.password
-    );
-
-    if (!isPasswordCorrect) {
-      return jsonResponse(c, 400, "error", "Incorrect Password, Try Again!!");
+    // the same answer for both, so nobody can find out who has an account
+    if (!user || !(await verifyPassword(input.password, user.password))) {
+      return jsonResponse(c, 401, "error", "Wrong email, username or password");
     }
 
     // replace an old plain-text password with a hash
     if (!isHashed(user.password)) {
       await prisma.user.update({
         where: { id: user.id },
-        data: { password: await hashPassword(body.password) },
+        data: { password: await hashPassword(input.password) },
       });
     }
 
-    // jwt
-    const token = await sign({ id: user.id }, c.env.JWT_SECRET).catch((err) => {
-      console.error("JWT Signing Error:", err);
-      return null;
-    });
-
-    if (!token) {
-      return jsonResponse(c, 500, "error", "JWT Generation Failed");
-    }
-
-    delete user.password;
-
-    //   response
     return jsonResponse(c, 200, "success", "User Logged in Successfully", {
-      user,
-      token,
+      user: account(user),
+      token: await tokenFor(c, user.id),
     });
   } catch (error) {
-    console.error("Error creating user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "signing in", error);
   }
 };
 
+// Send only what should change. An empty bio or pronouns clears it.
+// Passwords change only through changePassword, which asks for the old one.
 const updateUserSchema = z.object({
-  email: z.string().optional(),
-  name: z.string().optional(),
-  password: z.string().optional(),
-  username: z.string().optional(),
-  pronouns: z.string().optional(),
-  bio: z.string().optional(),
+  email: email.optional(),
+  name: name.optional(),
+  username: username.optional(),
+  pronouns: z.string().trim().max(30, "Keep the pronouns under 30 characters").optional(),
+  bio: z.string().trim().max(500, "Keep the bio under 500 characters").optional(),
 });
 
 export const updateUser = async (c: Context) => {
-  // user can send either email or name or password or username
-  // if email is sent, check if it is already taken
-  // update the user
-
-  const prisma = c.get("prisma");
-
   try {
-    // parsing request data
-    const body = await c.req.json();
-    const parsed = updateUserSchema.safeParse(body);
+    const prisma = c.get("prisma");
+    const id = c.get("userId");
+    const data = updateUserSchema.parse(await c.req.json());
 
-    if (!parsed.success) {
-      return jsonResponse(c, 400, "error", "Invalid data", {
-        errors: parsed.error.flatten().fieldErrors, // 🔹 Simplify zod errors
-      });
-    }
-
-    const userId = c.get("userId");
-
-    // find user
-    const user = await prisma.user.findUnique({
-      where: {
-        id: userId,
-      },
-    });
-
-    // check if user exists
-    if (!user) {
+    if (!(await prisma.user.findUnique({ where: { id } }))) {
       return jsonResponse(c, 404, "error", "User not found");
     }
 
-    // check if email is already taken
-    if (body.email) {
-      const existingUser = await prisma.user.findUnique({
-        where: { email: body.email },
-      });
+    const user = await prisma.user.update({ where: { id }, data });
 
-      if (existingUser) {
-        return jsonResponse(c, 400, "error", "Email already taken");
-      }
+    // posts and comments keep a copy of the name
+    if (data.name) {
+      await prisma.post.updateMany({ where: { authorId: id }, data: { authorName: data.name } });
+      await prisma.comment.updateMany({ where: { authorId: id }, data: { authorName: data.name } });
     }
 
-    // check if username is already taken
-    if (body.username) {
-      const existingUser = await prisma.user.findUnique({
-        where: { username: body.username },
-      });
-
-      if (existingUser) {
-        return jsonResponse(c, 400, "error", "Username already taken");
-      }
-    }
-
-    // update the user with changed fields
-    const updatedUser = await prisma.user.update({
-      where: {
-        id: userId,
-      },
-      data: {
-        email: body.email || user.email,
-        name: body.name || user.name,
-        password: body.password
-          ? await hashPassword(body.password)
-          : user.password,
-        username: body.username || user.username,
-        pronouns: body.pronouns || user.pronouns,
-        bio: body.bio || user.bio,
-      },
-    });
-
-    // hide password
-    delete updatedUser.password;
-
-    return jsonResponse(c, 200, "success", "User updated", {
-      user: updatedUser,
-    });
+    return jsonResponse(c, 200, "success", "User updated", { user: account(user) });
   } catch (error) {
-    console.error("Error updating user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    if (isTaken(error)) return jsonResponse(c, 400, "error", "That email or username is already taken");
+    return failed(c, "updating user", error);
   }
 };
 
-// delete user
+// Deletes the account and everything it wrote. The database removes the posts,
+// comments, likes, bookmarks and pictures that belong to it.
 export const deleteUser = async (c: Context) => {
-  const prisma = c.get("prisma");
   try {
-    const userId = c.get("userId");
+    const prisma = c.get("prisma");
+    const id = c.get("userId");
 
-    // delete user
-    await prisma.user.delete({
-      where: {
-        id: userId,
-      },
-    });
+    const mine = { where: { OR: [{ likes: { some: { userId: id } } }, { comments: { some: { authorId: id } } }] } };
+    const touched: { id: string }[] = await prisma.post.findMany({ ...mine, select: { id: true } });
+
+    const { count } = await prisma.user.deleteMany({ where: { id } });
+    if (count === 0) {
+      return jsonResponse(c, 404, "error", "User not found");
+    }
+
+    // correct the totals on other people's posts
+    if (touched.length > 0) {
+      const ids = JSON.stringify(touched.map((post) => post.id));
+      await prisma.$executeRaw`
+        UPDATE "Post" p SET
+          "likesCount" = (SELECT count(*) FROM "Like" l WHERE l."postId" = p."id"),
+          "comentCount" = (SELECT count(*) FROM "Comment" m WHERE m."postId" = p."id")
+        WHERE p."id" IN (SELECT jsonb_array_elements_text(${ids}::text::jsonb))`;
+    }
 
     return jsonResponse(c, 200, "success", "User deleted");
   } catch (error) {
-    console.error("Error deleting user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "deleting user", error);
   }
 };
 
-const changePasswordSchema = z.object({
-  oldPassword: z.string().min(6),
-  newPassword: z.string().min(6),
-});
-
-// change password
 export const changePassword = async (c: Context) => {
-  const prisma = c.get("prisma");
-
   try {
-    // parsing request data
-    const body = await c.req.json();
-    const parsed = changePasswordSchema.safeParse(body);
+    const prisma = c.get("prisma");
+    const id = c.get("userId");
+    const input = z.object({ oldPassword: z.string(), newPassword: password }).parse(await c.req.json());
 
-    if (!parsed.success) {
-      return jsonResponse(c, 400, "error", "Invalid data", {
-        errors: parsed.error.flatten().fieldErrors, // 🔹 Simplify zod errors
-      });
-    }
+    const user = await prisma.user.findUnique({ where: { id } });
 
-    const userId = c.get("userId");
-
-    // find user
-    const user = await prisma.user.findUnique({
-      where: {
-        id: userId,
-      },
-    });
-
-    // check if user exists
     if (!user) {
       return jsonResponse(c, 404, "error", "User not found");
     }
 
-    // compare old password
-    const isPasswordCorrect = await verifyPassword(
-      body.oldPassword,
-      user.password
-    );
-
-    if (!isPasswordCorrect) {
-      return jsonResponse(c, 400, "error", "Incorrect Password");
+    if (!(await verifyPassword(input.oldPassword, user.password))) {
+      return jsonResponse(c, 400, "error", "The old password is wrong");
     }
 
-    // hash new password
-    const hashedPassword = await hashPassword(body.newPassword);
-
-    // update user password
     await prisma.user.update({
-      where: {
-        id: userId,
-      },
-      data: {
-        password: hashedPassword,
-      },
+      where: { id },
+      data: { password: await hashPassword(input.newPassword) },
     });
 
     return jsonResponse(c, 200, "success", "Password updated");
   } catch (error) {
-    console.error("Error deleting user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "changing password", error);
   }
 };
 
@@ -365,7 +202,6 @@ export const getUserusername = async (c: Context) => {
       user: { id, name, username, pronouns, bio },
     });
   } catch (error) {
-    console.error("Error getting user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "getting user", error);
   }
 };

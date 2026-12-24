@@ -1,6 +1,22 @@
 import { Hono } from "hono";
-import { createBlog, getBlog, updateBlog, commentOnPost, deleteComment, getComments, getLike, likePost, getBlogs, getUserBlogs } from "../controller/blog.controller";
-import { authMiddleware } from "../middlewares/authMiddleware";
+import {
+  bookmarkPost,
+  commentOnPost,
+  createBlog,
+  deleteBlog,
+  deleteComment,
+  getBlog,
+  getBlogs,
+  getBookmarkIds,
+  getBookmarks,
+  getComments,
+  getDrafts,
+  getLike,
+  getUserBlogs,
+  likePost,
+  updateBlog,
+} from "../controller/blog.controller";
+import { authMiddleware, optionalAuth } from "../middlewares/authMiddleware";
 
 type Bindings = {
   DATABASE_URL: string;
@@ -18,7 +34,13 @@ blog.post("/create", authMiddleware, createBlog);
 
 blog.put("/", authMiddleware, updateBlog);
 
-blog.get("/b/:id", getBlog);
+blog.get("/b/:id", optionalAuth, getBlog);
+
+blog.get("/drafts", authMiddleware, getDrafts);
+
+blog.get("/bookmarks", authMiddleware, getBookmarks);
+
+blog.get("/bookmarks/ids", authMiddleware, getBookmarkIds);
 
 blog.post("/:id/comment", authMiddleware, commentOnPost);
 
@@ -30,9 +52,12 @@ blog.get("/:id/like", authMiddleware, getLike);
 
 blog.post("/:id/like", authMiddleware, likePost);
 
+blog.post("/:id/bookmark", authMiddleware, bookmarkPost);
+
+blog.delete("/:id", authMiddleware, deleteBlog);
+
 blog.get("/blogs", getBlogs);
 
 blog.get("/u/:username", getUserBlogs);
-
 
 export { blog };

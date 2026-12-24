@@ -21,6 +21,8 @@ model User {
   likedPosts   Like[]
   comments Comment[]
   questions Question[]
+  bookmarks Bookmark[]
+  images    Image[]
 }
 
 model Post {
@@ -36,11 +38,16 @@ model Post {
   likesCount     Int @default(0)
   comentCount Int @default(0)
   image     String?
+  tags      String[] @default([])
   likes    Like[]
   comments Comment[]
   chunks   Chunk[]
+  bookmarks Bookmark[]
 
-  author    User    @relation(fields: [authorId], references: [id])
+  author    User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([published, publishDate])
+  @@index([authorId])
 }
 
 model Like {
@@ -48,8 +55,36 @@ model Like {
   postId String
   userId String
 
-  post Post @relation(fields: [postId], references: [id])
-  user User @relation(fields: [userId], references: [id])
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId])
+}
+
+// A post that someone saved to read later. Only they can see it.
+model Bookmark {
+  userId  String
+  postId  String
+  savedAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+// A picture used in a post. The browser makes it smaller before sending it.
+model Image {
+  id        String   @id @default(uuid())
+  type      String
+  data      Bytes
+  userId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model Comment {
@@ -60,8 +95,11 @@ model Comment {
   authorName String
   publishDate DateTime @default(now())
 
-  post   Post   @relation(fields: [postId], references: [id])
-  author User   @relation(fields: [authorId], references: [id])
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([authorId])
 }
 
 // One searchable piece of a published post, used by "Ask this blog"

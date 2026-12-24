@@ -1,70 +1,88 @@
 import { Context } from "hono";
-import { jsonResponse } from "../utils/jsonResponse";
-import { createPostInput, updatePostInput } from "vichaar-common";
 import { z } from "zod";
+import { failed } from "../utils/failed";
+import { jsonResponse } from "../utils/jsonResponse";
+import { paragraphsOf } from "../utils/postText";
 
-// Wrong input is the caller's mistake (400). Anything else is ours (500).
-const failed = (c: Context, action: string, error: unknown) => {
-  if (error instanceof z.ZodError) {
-    return jsonResponse(c, 400, "error", "Please check the details you sent", {
-      issues: error.issues.map((issue) => issue.message),
-    });
-  }
-  console.error(`Error ${action}:`, error);
-  return jsonResponse(c, 500, "error", "Internal Server Error");
+const WORDS_PER_MINUTE = 200;
+const POSTS_PER_PAGE = 10;
+
+// Counts words, not the formatting around them
+const readTimeOf = (content: string) => {
+  const words = paragraphsOf(content).join(" ").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
 };
 
-const readTimeOf = (content: string) => Math.ceil(content.length / 200);
+// "#React " and "react" are the same topic
+const tagsSchema = z
+  .array(z.string())
+  .transform((tags) => [
+    ...new Set(tags.map((tag) => tag.trim().replace(/^#+/, "").toLowerCase()).filter(Boolean)),
+  ])
+  .refine((tags) => tags.length <= 5, "Use up to 5 topics")
+  .refine((tags) => tags.every((tag) => tag.length <= 30), "Keep each topic under 30 characters");
 
 const blogSchema = z.object({
-  title: z.string().min(3).max(255),
-  content: z.string().min(3),
+  title: z.string().trim().min(3, "Write a title of at least 3 characters").max(255, "The title is too long"),
+  content: z.string().min(3, "Write something first").max(500_000, "The post is too long"),
   published: z.boolean().optional(),
-  image: z.string().optional(),
-  subHeading: z.string().optional()
+  image: z.union([z.literal(""), z.string().regex(/^https?:\/\//, "The cover image needs a web address")]).optional(),
+  subHeading: z.string().trim().max(300, "Keep the subtitle under 300 characters").optional(),
+  tags: tagsSchema.optional(),
 });
 
-export const createBlog = async (c: Context) => {
-  // Create a blog post
-  try {
-    const body = await c.req.json(); // Parse request body
-    const validatedBody = blogSchema.parse(body); // Validate the request body
-    const prisma = c.get("prisma");
+const withAuthor = { author: { select: { username: true } } };
 
-    // Extract the user ID from the request
+// What readers get. The read time is worked out here, so older posts are right too.
+const present = ({ author, ...post }: any) => ({
+  ...post,
+  authorUsername: author?.username,
+  readTime: readTimeOf(post.content),
+});
+
+// One page of posts without their text, which only the post page needs
+const listPosts = async (c: Context, where: object, orderBy: object[] = [{ publishDate: "desc" }, { id: "asc" }]) => {
+  const page = Math.min(1000, Math.max(1, Math.floor(Number(c.req.query("page"))) || 1));
+  const posts = await c.get("prisma").post.findMany({
+    where,
+    orderBy,
+    include: withAuthor,
+    skip: (page - 1) * POSTS_PER_PAGE,
+    take: POSTS_PER_PAGE + 1, // one extra tells us whether there is another page
+  });
+
+  return jsonResponse(c, 200, "success", "Blogs fetched successfully", {
+    blogs: posts.slice(0, POSTS_PER_PAGE).map((post: any) => ({ ...present(post), content: undefined })),
+    hasMore: posts.length > POSTS_PER_PAGE,
+  });
+};
+
+// create a post, or a draft when "published" is not true
+export const createBlog = async (c: Context) => {
+  try {
+    const input = blogSchema.parse(await c.req.json());
+    const prisma = c.get("prisma");
     const userId = c.get("userId");
 
-    // get author name
-    const author = await prisma.user.findUnique({
-      where: {
-        id: userId,
-      },
-    });
+    const author = await prisma.user.findUnique({ where: { id: userId } });
 
     if (!author) {
       return jsonResponse(c, 404, "error", "User not found");
     }
 
-    // calculate read time
-    const readTime = readTimeOf(validatedBody.content);
-
-    // Create the blog post
     const post = await prisma.post.create({
       data: {
-        title: validatedBody.title,
-        content: validatedBody.content,
-        published: validatedBody.published || false,
+        title: input.title,
+        content: input.content,
+        published: input.published ?? false,
         authorId: userId,
-        authorName: author?.name,
-        subHeading: validatedBody.subHeading || "",
-        image: validatedBody.image,
-        readTime,
+        authorName: author.name || author.username,
+        subHeading: input.subHeading ?? "",
+        image: input.image || null,
+        tags: input.tags ?? [],
+        readTime: readTimeOf(input.content),
       },
     });
-
-    if (!post) {
-      return jsonResponse(c, 400, "error", "Failed to create post");
-    }
 
     return jsonResponse(c, 201, "success", "Post created successfully", post);
   } catch (error) {
@@ -72,100 +90,93 @@ export const createBlog = async (c: Context) => {
   }
 };
 
-const updateBlogSchema = z.object({
-  id: z.string(),
-  title: z.string().min(3).max(255),
-  content: z.string().min(3),
-  published: z.boolean(),
-  subHeading: z.string().optional(),
-});
+// Finds a post for its author, or answers why it cannot be changed
+const ownPost = async (c: Context, id: string) => {
+  const post = await c.get("prisma").post.findUnique({ where: { id } });
+  const isAuthor = post?.authorId === c.get("userId");
 
+  if (!post || (!post.published && !isAuthor)) {
+    return { refused: jsonResponse(c, 404, "error", "Post not found") };
+  }
+  if (!isAuthor) {
+    return { refused: jsonResponse(c, 403, "error", "You can change only your own posts") };
+  }
+  return { post };
+};
+
+// edit, publish or unpublish your post
 export const updateBlog = async (c: Context) => {
-  // Update a blog post
   try {
-    const body = await c.req.json(); // Parse request body
-    const validatedBody = updateBlogSchema.parse(body); // Validate the request body
+    const input = blogSchema
+      .extend({ id: z.string(), published: z.boolean() })
+      .parse(await c.req.json());
 
-    const prisma = c.get("prisma");
+    const { post, refused } = await ownPost(c, input.id);
+    if (refused) return refused;
 
-    // Extract the user ID from the request
-    const userId = c.get("userId");
-
-    // check if blog post exists
-    const post = await prisma.post.findUnique({
-      where: {
-        id: body.id,
-      },
-    });
-
-    if (!post) {
-      return jsonResponse(c, 404, "error", "Post not found");
-    }
-
-    // check if the user is the author of the post
-    if (post.authorId !== userId) {
-      return jsonResponse(c, 403, "error", "Unauthorized");
-    }
-
-    // Update the blog post
-    const updatedPost = await prisma.post.update({
-      where: {
-        id: body.id,
-      },
+    const updatedPost = await c.get("prisma").post.update({
+      where: { id: post.id },
       data: {
-        title: validatedBody.title,
-        content: validatedBody.content,
-        published: validatedBody.published,
-        subHeading: validatedBody.subHeading ?? post.subHeading,
-        readTime: readTimeOf(validatedBody.content),
+        title: input.title,
+        content: input.content,
+        published: input.published,
+        subHeading: input.subHeading ?? post.subHeading,
+        image: input.image === undefined ? post.image : input.image || null,
+        tags: input.tags ?? post.tags,
+        readTime: readTimeOf(input.content),
+        // a draft gets its date when it is published
+        publishDate: !post.published && input.published ? new Date() : post.publishDate,
       },
     });
 
-    if (!updatedPost) {
-      return jsonResponse(c, 400, "error", "Failed to update post");
-    }
-
-    return jsonResponse(
-      c,
-      200,
-      "success",
-      "Post updated successfully",
-      updatedPost
-    );
+    return jsonResponse(c, 200, "success", "Post updated successfully", updatedPost);
   } catch (error) {
     return failed(c, "updating post", error);
   }
 };
 
-export const getBlog = async (c: Context) => {
+// delete your post, with its comments, likes, bookmarks and pictures
+export const deleteBlog = async (c: Context) => {
   try {
-    const id = c.req.param("id"); // Extract the `id` from the URL
     const prisma = c.get("prisma");
+    const { post, refused } = await ownPost(c, c.req.param("id")!);
+    if (refused) return refused;
 
-    // check if id was provided
-    if (!id) {
-      return jsonResponse(c, 400, "error", "Id not Provided");
+    await prisma.post.delete({ where: { id: post.id } });
+
+    const pictures = new Set(`${post.image ?? ""} ${post.content}`.match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g));
+    for (const id of pictures) {
+      // the same picture may be in another post
+      const used = await prisma.post.count({
+        where: { authorId: post.authorId, OR: [{ image: { contains: id } }, { content: { contains: id } }] },
+      });
+      if (!used) await prisma.image.deleteMany({ where: { id, userId: post.authorId } });
     }
 
-    // check if blog exists
-    const blog = await prisma.post.findUnique({
-      where: {
-        id,
-      },
+    return jsonResponse(c, 200, "success", "Post deleted successfully");
+  } catch (error) {
+    return failed(c, "deleting post", error);
+  }
+};
+
+// one post. A draft opens only for its author.
+export const getBlog = async (c: Context) => {
+  try {
+    const blog = await c.get("prisma").post.findUnique({
+      where: { id: c.req.param("id") },
+      include: withAuthor,
     });
 
     // a draft looks the same as a missing post
-    if (!blog || !blog.published) {
+    if (!blog || (!blog.published && blog.authorId !== c.get("userId"))) {
       return jsonResponse(c, 404, "error", "Blog Not Found!!");
     }
 
-    // return blog
     return jsonResponse(c, 200, "success", "Blog Fetched Successfully!!", {
-      blog,
+      blog: present(blog),
     });
   } catch (error) {
-    console.error("Error fetching user:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "fetching post", error);
   }
 };
 
@@ -206,20 +217,23 @@ export const likePost = async (c: Context) => {
       return jsonResponse(c, 404, "error", "Post not found");
     }
 
-    const like = await prisma.like.findFirst({ where: { userId, postId } });
-
-    if (like) {
-      await prisma.like.delete({ where: { id: like.id } });
-    } else {
-      await prisma.like.create({ data: { userId, postId } });
+    const removed = await prisma.like.deleteMany({ where: { userId, postId } });
+    const liked = removed.count === 0;
+    if (liked) {
+      // two fast clicks must not fail
+      await prisma.like.upsert({
+        where: { userId_postId: { userId, postId } },
+        create: { userId, postId },
+        update: {},
+      });
     }
 
     // count again instead of adding one, so the total corrects itself
     const likesCount = await prisma.like.count({ where: { postId } });
     await prisma.post.update({ where: { id: postId }, data: { likesCount } });
 
-    return jsonResponse(c, 200, "success", like ? "Like removed" : "Post liked", {
-      liked: !like,
+    return jsonResponse(c, 200, "success", liked ? "Post liked" : "Like removed", {
+      liked,
       likesCount,
     });
   } catch (error) {
@@ -228,7 +242,7 @@ export const likePost = async (c: Context) => {
 };
 
 const commentSchema = z.object({
-  comment: z.string().trim().min(1).max(2000),
+  comment: z.string().trim().min(1, "Write a comment first").max(2000, "Keep the comment under 2,000 characters"),
 });
 
 // comment on a blog post
@@ -325,59 +339,102 @@ export const deleteComment = async (c: Context) => {
   }
 };
 
-// get all blogs
+// published posts, newest first. "q" searches them and "tag" picks one topic.
 export const getBlogs = async (c: Context) => {
-  const prisma = c.get("prisma");
   try {
-    // get all blogs sorted by time
+    const q = (c.req.query("q") ?? "").trim().slice(0, 100);
+    const tag = (c.req.query("tag") ?? "").trim().toLowerCase();
 
-    const blogs = await prisma.post.findMany({
-      where: { published: true },
-      orderBy: {
-        publishDate: "desc",
-      },
-    });
+    // every word must match somewhere. % and _ have a meaning in SQL, so escape them.
+    const words = q.split(/\s+/).filter(Boolean).map((word) => ({
+      text: { contains: word.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" },
+      tag: word.replace(/^#+/, "").toLowerCase(),
+    }));
 
-    return jsonResponse(c, 200, "success", "Blogs fetched successfully", {
-      blogs,
+    return await listPosts(c, {
+      published: true,
+      ...(tag && { tags: { has: tag } }),
+      AND: words.map(({ text, tag }) => ({
+        OR: [{ title: text }, { subHeading: text }, { authorName: text }, { tags: { has: tag } }],
+      })),
     });
   } catch (error) {
-    console.error("Error fetching blogs:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "fetching posts", error);
   }
 };
 
-// find all blogs of a user by username
+// find the published blogs of a user by username
 export const getUserBlogs = async (c: Context) => {
-  const prisma = c.get("prisma");
   try {
-    // get username from params
-    const username = c.req.param("username");
-
-    // find user by username
-    const user = await prisma.user.findUnique({
-      where: {
-        username,
-      },
+    const user = await c.get("prisma").user.findUnique({
+      where: { username: c.req.param("username") },
     });
 
     if (!user) {
       return jsonResponse(c, 404, "error", "User not found");
     }
 
-    // get all blogs of the user
-    const blogs = await prisma.post.findMany({
-      where: {
-        authorId: user.id,
-        published: true,
-      },
-    });
+    return await listPosts(c, { authorId: user.id, published: true });
+  } catch (error) {
+    return failed(c, "fetching user posts", error);
+  }
+};
 
-    return jsonResponse(c, 200, "success", "Blogs fetched successfully", {
-      blogs,
+// your own drafts
+export const getDrafts = async (c: Context) => {
+  try {
+    return await listPosts(c, { authorId: c.get("userId"), published: false });
+  } catch (error) {
+    return failed(c, "fetching drafts", error);
+  }
+};
+
+// the posts you saved
+export const getBookmarks = async (c: Context) => {
+  try {
+    return await listPosts(c, { published: true, bookmarks: { some: { userId: c.get("userId") } } });
+  } catch (error) {
+    return failed(c, "fetching bookmarks", error);
+  }
+};
+
+// only the ids, so every list can show which posts are saved
+export const getBookmarkIds = async (c: Context) => {
+  try {
+    const bookmarks = await c.get("prisma").bookmark.findMany({ where: { userId: c.get("userId") } });
+    return jsonResponse(c, 200, "success", "Bookmarks fetched successfully", {
+      ids: bookmarks.map((bookmark: any) => bookmark.postId),
     });
   } catch (error) {
-    console.error("Error fetching user blogs:", error);
-    return jsonResponse(c, 500, "error", "Internal Server Error");
+    return failed(c, "fetching bookmarks", error);
+  }
+};
+
+// save a post for later, or remove it
+export const bookmarkPost = async (c: Context) => {
+  try {
+    const prisma = c.get("prisma");
+    const userId = c.get("userId");
+    const postId = c.req.param("id")!;
+
+    const removed = await prisma.bookmark.deleteMany({ where: { userId, postId } });
+    if (removed.count === 0) {
+      const post = await prisma.post.findUnique({ where: { id: postId } });
+      if (!post || !post.published) {
+        return jsonResponse(c, 404, "error", "Post not found");
+      }
+      // two fast clicks must not fail
+      await prisma.bookmark.upsert({
+        where: { userId_postId: { userId, postId } },
+        create: { userId, postId },
+        update: {},
+      });
+    }
+
+    return jsonResponse(c, 200, "success", removed.count ? "Bookmark removed" : "Post saved", {
+      bookmarked: removed.count === 0,
+    });
+  } catch (error) {
+    return failed(c, "saving bookmark", error);
   }
 };

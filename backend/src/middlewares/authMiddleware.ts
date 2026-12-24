@@ -19,3 +19,18 @@ export const authMiddleware = async (c: Context, next: Next) => {
 
   await next();
 };
+
+// For pages that anyone can open but that show the owner more.
+// A missing or old token just means the reader is a guest.
+export const optionalAuth = async (c: Context, next: Next) => {
+  const token = (c.req.header("Authorization") ?? "").split(" ")[1];
+  if (token) {
+    try {
+      const payload = await verify(token, c.env.JWT_SECRET, "HS256");
+      c.set("userId", payload.id);
+    } catch {
+      // stay a guest
+    }
+  }
+  await next();
+};

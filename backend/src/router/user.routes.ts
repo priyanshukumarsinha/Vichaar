@@ -26,6 +26,9 @@ userRoute.delete("/delete", authMiddleware, deleteUser);
 
 userRoute.put("/password", authMiddleware, changePassword);
 
+userRoute.get("/u/:username", getUserusername);
+
+// the site used POST before version 1, and an open tab may still do so
 userRoute.post("/u/:username", getUserusername);
 
 export { userRoute };
