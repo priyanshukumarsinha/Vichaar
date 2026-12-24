@@ -3,7 +3,7 @@ import { jsonResponse } from "../utils/jsonResponse";
 import { sign } from "hono/jwt";
 import { z } from "zod";
 
-// import PasswordHasher from "@fntools/password";
+import { hashPassword, isHashed, verifyPassword } from "../utils/password";
 
 import { signinInput, signupInput } from "vichaar-common";
 
@@ -13,8 +13,6 @@ const createUserSchema = z.object({
   password: z.string().min(6),
   username: z.string().min(3),
 });
-
-// const hasher = new PasswordHasher(10);
 
 export const createUser = async (c: Context) => {
   const prisma = c.get("prisma");
@@ -48,19 +46,13 @@ export const createUser = async (c: Context) => {
       return jsonResponse(c, 400, "error", "User already exists");
     }
 
-    // hash password
-    // const hashedPassword = hasher.hash(body.password, "salt");
-
-    const hashedPassword = body.password;
-
-    body.password = hashedPassword;
-
-    if (!body.username) {
-      body.name = body.username;
-    }
-
-    // ✅ Create New User
-    const user = await prisma.user.create({ data: body });
+    // ✅ Create New User, using only the validated fields
+    const user = await prisma.user.create({
+      data: {
+        ...parsed.data,
+        password: await hashPassword(parsed.data.password),
+      },
+    });
 
     // JWT
     const token = await sign({ id: user.id }, c.env.JWT_SECRET).catch((err) => {
@@ -131,17 +123,21 @@ export const loginUser = async (c: Context) => {
     }
 
     //   compare password
-
-    // const isPasswordCorrect = hasher.compare(
-    //   body.password,
-    //   user.password,
-    //   "salt"
-    // );
-
-    const isPasswordCorrect = body.password === user.password;
+    const isPasswordCorrect = await verifyPassword(
+      body.password,
+      user.password
+    );
 
     if (!isPasswordCorrect) {
       return jsonResponse(c, 400, "error", "Incorrect Password, Try Again!!");
+    }
+
+    // replace an old plain-text password with a hash
+    if (!isHashed(user.password)) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { password: await hashPassword(body.password) },
+      });
     }
 
     // jwt
@@ -238,12 +234,17 @@ export const updateUser = async (c: Context) => {
       data: {
         email: body.email || user.email,
         name: body.name || user.name,
-        password: body.password || user.password,
+        password: body.password
+          ? await hashPassword(body.password)
+          : user.password,
         username: body.username || user.username,
         pronouns: body.pronouns || user.pronouns,
         bio: body.bio || user.bio,
       },
     });
+
+    // hide password
+    delete updatedUser.password;
 
     return jsonResponse(c, 200, "success", "User updated", {
       user: updatedUser,
@@ -309,22 +310,17 @@ export const changePassword = async (c: Context) => {
     }
 
     // compare old password
-    // const isPasswordCorrect = hasher.compare(
-    //   body.oldPassword,
-    //   user.password,
-    //   "salt"
-    // );
-
-    const isPasswordCorrect = body.oldPassword === user.password;
+    const isPasswordCorrect = await verifyPassword(
+      body.oldPassword,
+      user.password
+    );
 
     if (!isPasswordCorrect) {
       return jsonResponse(c, 400, "error", "Incorrect Password");
     }
 
     // hash new password
-    // const hashedPassword = hasher.hash(body.newPassword, "salt");
-
-    const hashedPassword = body.newPassword;
+    const hashedPassword = await hashPassword(body.newPassword);
 
     // update user password
     await prisma.user.update({
