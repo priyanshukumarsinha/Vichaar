@@ -1,17 +1,25 @@
 import { create } from "zustand";
+import { Post } from "../handlers/postApi";
+
+// What the editor holds now
+export interface Draft {
+  title: string;
+  subHeading: string;
+  content: string;
+}
 
 interface EditorState {
-  // Saves what is in the editor now. Null when no editor is open.
-  saveDraft: (() => Promise<void>) | null;
-  // The published post being edited. Null when writing a new one.
-  editing: { id: string; title: string; subHeading: string } | null;
-  setSaveDraft: (saveDraft: EditorState["saveDraft"]) => void;
-  setEditing: (editing: EditorState["editing"]) => void;
+  // Reads the editor. Null when no editor is open.
+  readDraft: (() => Promise<Draft>) | null;
+  // The saved post being edited. Null when writing a new one.
+  editing: Post | null;
+  setReadDraft: (readDraft: EditorState["readDraft"]) => void;
+  setEditing: (editing: Post | null) => void;
 }
 
 export const useEditorStore = create<EditorState>((set) => ({
-  saveDraft: null,
+  readDraft: null,
   editing: null,
-  setSaveDraft: (saveDraft) => set({ saveDraft }),
+  setReadDraft: (readDraft) => set({ readDraft }),
   setEditing: (editing) => set({ editing }),
 }));

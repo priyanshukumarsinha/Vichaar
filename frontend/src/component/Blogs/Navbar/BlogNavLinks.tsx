@@ -1,106 +1,65 @@
-import ProfileIcon from "./ProfileIcon";
-import { TfiPencilAlt } from "react-icons/tfi";
-import BlogNavButton from "./BlogNavButton";
-import { useAuthStore } from "../../../store/authState";
-import AuthPopup from "../../Popup/AuthPopup";
-// import { PiBellThin } from "react-icons/pi";
-import { CiChat1, CiSearch } from "react-icons/ci";
-import { useIsAuthStore } from "../../../store/isAuthState";
-import { useLocation, useNavigate } from "react-router-dom";
-import WritePopup from "../../Write/WritePopup";
 import { useState } from "react";
-import { useEditorStore } from "../../../store/editorState";
+import { CiChat1, CiSearch } from "react-icons/ci";
+import { TfiPencilAlt } from "react-icons/tfi";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuthStore } from "../../../store/authState";
+import { Draft, useEditorStore } from "../../../store/editorState";
+import { useIsAuthStore } from "../../../store/isAuthState";
+import WritePopup from "../../Write/WritePopup";
+import BlogNavButton from "./BlogNavButton";
+import ProfileIcon from "./ProfileIcon";
 
 const BlogNavLinks = () => {
   const openPopup = useAuthStore((state) => state.openPopup);
   const isAuthenticated = useIsAuthStore((state) => state.isAuth);
+  const { readDraft, editing } = useEditorStore();
+  const [draft, setDraft] = useState<Draft | null>(null);
   const navigate = useNavigate();
-  const location = useLocation();
-  const [showPreview, setShowPreview] = useState(false);
-  const [showMenu, setShowMenu] = useState(false);
-  const saveDraft = useEditorStore((state) => state.saveDraft);
-  const isEditing = location.pathname.startsWith("/edit/");
-  const isWriting = location.pathname === "/write" || isEditing;
-
-  // Save first, so the last few seconds of typing are published too
-  const openPreview = async () => {
-    await saveDraft?.();
-    setShowPreview(true);
-  };
+  const { pathname } = useLocation();
+  const isWriting = pathname === "/write" || pathname.startsWith("/edit/");
 
   return (
-    <nav className="flex gap-2 items-center">
-      <AuthPopup />
-      {!isWriting && (
+    <nav className="flex sm:gap-2 items-center">
+      {isWriting ? (
         <BlogNavButton
-          className="flex items-center justify-center gap-2"
-          onClick={() => navigate("/ask")}
+          className="bg-green-700 text-white text-xs"
+          disabled={!readDraft}
+          onClick={async () => readDraft && setDraft(await readDraft())}
         >
-          <CiChat1 className="text-2xl" title="Ask this blog" />
-          <span className="hidden sm:inline">Ask</span>
+          {editing?.published ? "Save changes" : "Publish"}
         </BlogNavButton>
-      )}
-      {
-        // show the write button unless the editor is already open
-        !isWriting ? (
+      ) : (
+        <>
+          <BlogNavButton label="Search" className="md:hidden px-3" onClick={() => navigate("/explore")}>
+            <CiSearch className="text-2xl" />
+          </BlogNavButton>
+          <BlogNavButton label="Ask this blog" className="flex items-center gap-2 px-3" onClick={() => navigate("/ask")}>
+            <CiChat1 className="text-2xl" />
+            <span className="hidden sm:inline">Ask</span>
+          </BlogNavButton>
           <BlogNavButton
-            className="items-center justify-center gap-2 hidden sm:flex"
-            onClick={
-              isAuthenticated
-                ? () => {
-                    navigate("/write");
-                  }
-                : () => openPopup(true)
-            }
+            label="Write"
+            className={`items-center gap-2 px-3 ${isAuthenticated ? "flex" : "hidden sm:flex"}`}
+            onClick={() => (isAuthenticated ? navigate("/write") : openPopup(true))}
           >
             <TfiPencilAlt className="text-xl" />
-            Write
+            <span className="hidden sm:inline">Write</span>
           </BlogNavButton>
-        ) : (
-          <BlogNavButton
-            className="bg-green-700 text-white text-xs opacity-80"
-            disabled={!saveDraft}
-            onClick={openPreview}
-          >
-            {isEditing ? "Save changes" : "Publish"}
-          </BlogNavButton>
-        )
-      }
+        </>
+      )}
 
-      {showPreview && <WritePopup setShowPreview={() => setShowPreview(false)} />}
+      {draft && <WritePopup draft={draft} onClose={() => setDraft(null)} />}
 
-      {!isAuthenticated ? (
+      {isAuthenticated ? (
+        <ProfileIcon />
+      ) : (
         <>
-          <BlogNavButton
-            className="bg-green-700 text-white text-xs opacity-80"
-            onClick={() => openPopup(false)}
-          >
+          <BlogNavButton className="bg-green-700 text-white text-xs hidden sm:block" onClick={() => openPopup(false)}>
             Sign up
           </BlogNavButton>
           <BlogNavButton onClick={() => openPopup(true)}>Sign in</BlogNavButton>
         </>
-      ) : (
-        <div className="flex">
-          {!isWriting && (
-            <>
-              <BlogNavButton className="items-center justify-center gap-2 flex sm:hidden">
-                <CiSearch className="text-2xl" />
-              </BlogNavButton>
-              <BlogNavButton
-                className="items-center justify-center gap-2 flex sm:hidden"
-                onClick={() => navigate("/write")}
-              >
-                <TfiPencilAlt className="text-xl" />
-              </BlogNavButton>
-            </>
-          )}
-          {/* <BlogNavButton>
-            <PiBellThin className="text-2xl" />
-          </BlogNavButton> */}
-        </div>
       )}
-      {!isAuthenticated && <ProfileIcon className="hidden sm:flex" show = {showMenu} fn= {setShowMenu} />}
-      {isAuthenticated && <ProfileIcon show = {showMenu} fn= {setShowMenu}/>}
     </nav>
   );
 };

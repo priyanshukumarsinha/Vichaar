@@ -1,138 +1,139 @@
-import EditorJS, { OutputData } from "@editorjs/editorjs";
+import EditorJS, { OutputData, ToolConstructable } from "@editorjs/editorjs";
 import Header from "@editorjs/header";
-import Table from "@editorjs/table";
 import ImageTool from "@editorjs/image";
 import List from "@editorjs/list";
+import Table from "@editorjs/table";
 import Underline from "@editorjs/underline";
-import { useEffect, useRef } from "react";
-import { Post } from "../../handlers/postApi";
+import { useEffect, useState } from "react";
+import { errorMessage, Post } from "../../handlers/postApi";
+import { PictureError, savePicture } from "../../handlers/pictures";
 import { parseContent, plainText } from "../../handlers/postContent";
-import { useEditorStore } from "../../store/editorState";
+import { draftKey, forget, readStored, store } from "../../handlers/storage";
+import { Draft, useEditorStore } from "../../store/editorState";
+import ErrorText from "../ui/ErrorText";
 
-const newPost: OutputData = {
+const emptyPost: OutputData = {
   blocks: [
-    {
-      type: "header",
-      data: { level: 1, text: "" },
-    },
-    {
-      type: "paragraph",
-      data: { text: "Tell your story here ..." }, // Placeholder text
-    },
+    { type: "header", data: { level: 1, text: "" } },
+    { type: "paragraph", data: { text: "" } },
   ],
 };
 
+// The title, a short subtitle and the full text of what is in the editor
+const draftOf = (data: OutputData): Draft => {
+  const first = data.blocks[0];
+  const paragraph = data.blocks.find((block) => block.type === "paragraph");
+  const words = plainText(paragraph?.data.text ?? "").split(/\s+/).filter(Boolean);
+  return {
+    title: first?.type === "header" ? plainText(first.data.text).trim() : "",
+    // a short first paragraph would only be repeated
+    subHeading: words.length > 15 ? words.slice(0, 15).join(" ") + " ..." : "",
+    content: JSON.stringify(data),
+  };
+};
+
 const Editor = ({ post }: { post?: Post }) => {
-  const editor = useRef<EditorJS | null>(null);
-  const autosaverRef = useRef<number | null>(null);
-  const { setSaveDraft, setEditing } = useEditorStore.getState();
+  const [round, setRound] = useState(0); // a new round opens a fresh editor
+  const [restored, setRestored] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (editor.current) return;
+    const { setReadDraft, setEditing } = useEditorStore.getState();
+    const key = draftKey(post);
+    const unsaved = readStored<OutputData>(key);
+    const saved = post ? parseContent(post) : emptyPost;
+    let open = true;
+    let timer = 0;
+    setRestored(!!unsaved);
+    setEditing(post ?? null);
 
-    editor.current = new EditorJS({
+    const pictureTool = async (file: File) => {
+      setError("");
+      try {
+        return { success: 1, file: { url: await savePicture(file) } };
+      } catch (error) {
+        setError(error instanceof PictureError ? error.message : errorMessage(error));
+        return { success: 0, file: { url: "" } };
+      }
+    };
+
+    const editor = new EditorJS({
       holder: "editorjs",
+      placeholder: "Tell your story here ...",
+      minHeight: 200,
       tools: {
         header: {
-          class: Header as any,
-          inlineToolbar: true, // ✅ Ensure inline toolbar is enabled globally
-          config: {
-            placeholder: "Title",
-            levels: [1, 2, 3, 4],
-            defaultLevel: 1,
-          },
+          class: Header as unknown as ToolConstructable,
+          inlineToolbar: true,
+          config: { placeholder: "Title", levels: [1, 2, 3, 4], defaultLevel: 2 },
         },
-        paragraph: {
-          config: {
-            placeholder: "",
-          },
-        },
-
-        list: List as any,
-        table: Table as any,
+        list: { class: List as unknown as ToolConstructable, inlineToolbar: true },
+        table: { class: Table as unknown as ToolConstructable, inlineToolbar: true },
         image: {
-          class: ImageTool,
-          inlineToolbar: ["bold", "italic", "link"],
+          class: ImageTool as unknown as ToolConstructable,
           config: {
-            endpoints: {
-              byFile: "http://localhost:8008/uploadFile",
-              byUrl: "http://localhost:8008/fetchUrl",
+            features: { border: false, stretch: false, background: false },
+            captionPlaceholder: "Describe the picture",
+            uploader: {
+              uploadByFile: pictureTool,
+              uploadByUrl: async (url: string) => ({ success: 1, file: { url } }),
             },
           },
         },
-        underline: Underline, // ✅ Add Underline tool
+        underline: Underline,
       },
-      data: post ? parseContent(post) : newPost,
+      data: unsaved ?? saved,
+      // keep what is typed, a moment after each change
+      onChange: () => {
+        clearTimeout(timer);
+        timer = window.setTimeout(keep, 800);
+      },
       onReady: () => {
-        setTimeout(() => {
-          const firstParagraph = document.querySelector(
-            ".ce-paragraph"
-          ) as HTMLElement;
-          if (firstParagraph && !firstParagraph.dataset.init) {
-            firstParagraph.id = "first-paragraph";
-            firstParagraph.dataset.init = "true"; // Prevent multiple event bindings
-
-            firstParagraph.addEventListener("click", () => {
-              if (firstParagraph.innerText === "Tell your story here ...") {
-                firstParagraph.innerText = "";
-              }
-              firstParagraph.id = "";
-            });
-          }
-        }, 100); // Short delay to ensure rendering
-
-        startAutoSave();
-        setSaveDraft(saveDraft);
+        if (open) setReadDraft(async () => draftOf(await editor.save()));
       },
     });
-    setEditing(
-      post ? { id: post.id, title: post.title, subHeading: post.subHeading } : null
-    );
+
+    const keep = async () => {
+      const data = await editor.save();
+      if (!open) return; // published or closed meanwhile
+      if (data.blocks.length === 0) return forget(key);
+      if (!store(key, data)) setError("This browser is not keeping your text. Use “Save as draft” before you leave.");
+    };
 
     return () => {
-      stopAutoSave();
-      setSaveDraft(null);
+      open = false;
+      clearTimeout(timer);
+      setReadDraft(null);
       setEditing(null);
-      editor.current?.destroy();
-      editor.current = null;
+      editor.isReady.then(() => editor.destroy()).catch(() => {});
     };
-  }, []);
+  }, [post, round]);
 
-  const startAutoSave = () => {
-    if (autosaverRef.current) return; // Prevent duplicate intervals
-
-    autosaverRef.current = window.setInterval(async () => {
-      try {
-        await saveDraft();
-      } catch (error) {
-        console.error("Auto-save failed:", error);
-      }
-    }, 5000); // Save every 5 seconds (1 second may be too frequent)
-  };
-
-  // ✅ Function to stop auto-saving
-  const stopAutoSave = () => {
-    if (autosaverRef.current) {
-      clearInterval(autosaverRef.current);
-      autosaverRef.current = null;
-    }
-  };
-
-  // Saves the post, its heading and its first 15 words in localstorage
-  const saveDraft = async () => {
-    if (!editor.current) return;
-    const data = await editor.current.save();
-    localStorage.setItem("blog", JSON.stringify(data));
-
-    const heading = data.blocks.find((block) => block.type === "header");
-    localStorage.setItem("heading", plainText(heading?.data.text ?? ""));
-
-    const paragraph = data.blocks.find((block) => block.type === "paragraph");
-    const words = plainText(paragraph?.data.text ?? "").split(" ").slice(0, 15).join(" ");
-    localStorage.setItem("subHeading", words && words + " ... ");
-  };
-
-  return <div id="editorjs" className="font-gt-super p-5"></div>;
+  return (
+    <>
+      <div className="w-full max-w-[720px] mx-auto px-5 pt-5 text-sm">
+        {restored && (
+          <p className="bg-gray-100 rounded px-4 py-3 flex flex-wrap gap-x-4 gap-y-1 justify-between">
+            <span>You are seeing changes you have not saved yet.</span>
+            <button
+              type="button"
+              className="underline font-medium cursor-pointer"
+              onClick={() => {
+                if (!window.confirm("Remove the unsaved changes?")) return;
+                forget(draftKey(post));
+                setRound(round + 1);
+              }}
+            >
+              {post ? "Go back to the saved version" : "Start again"}
+            </button>
+          </p>
+        )}
+        <ErrorText className="mt-3">{error}</ErrorText>
+      </div>
+      {/* Editor.js owns everything inside, so each round gets its own element */}
+      <div key={round} id="editorjs" className="post-text p-5"></div>
+    </>
+  );
 };
 
 export default Editor;

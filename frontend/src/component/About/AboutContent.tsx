@@ -29,8 +29,9 @@ const AboutContent = () => {
       <ContainerPara>
         This platform is a reflection of my passion for web development,
         technology, and community-driven content. If you're interested in my
-        work or want to connect, feel free to reach out on LinkedIn, GitHub or
-        Dev Blog
+        work or want to connect, feel free to reach out on{" "}
+        <a className="underline" href="https://www.linkedin.com/in/priyanshukumarsinha">LinkedIn</a> or{" "}
+        <a className="underline" href="https://github.com/priyanshukumarsinha">GitHub</a>.
       </ContainerPara>
       <ContainerPara>
         So whether you're here to read, write, or just explore, welcome! This

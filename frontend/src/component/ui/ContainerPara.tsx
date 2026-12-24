@@ -6,7 +6,7 @@ const ContainerPara = ({
   className?: string;
 }) => {
   return (
-    <p className={` my-5 font-medium font-gt-super text-lg ${className} `}>
+    <p className={` my-5 font-medium font-serif text-lg ${className} `}>
       {children}
     </p>
   );

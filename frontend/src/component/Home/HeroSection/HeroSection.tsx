@@ -1,29 +1,22 @@
-import AuthPopup from "../../Popup/AuthPopup";
+import { useNavigate } from "react-router-dom";
 import NavButton from "../../ui/NavButton";
 import HeroBranding from "./components/HeroBranding";
-import HeroImage from "./components/HeroImage";
-import { useAuthStore } from "../../../store/authState";
+import LatestPosts from "./components/LatestPosts";
 
 const HeroSection = () => {
-  const openPopup = useAuthStore((state) => state.openPopup);
+  const navigate = useNavigate();
   return (
-    <section className="w-full  h-full flex justify-between items-center ">
-      <AuthPopup />
-      <div className="w-[750px] sm:w-screen min-w-[65%]  h-full ml-5 sm:mx-14 md:ml-18 lg:ml-26 flex flex-col justify-center">
+    <section className="w-full grow flex flex-col lg:flex-row lg:items-center justify-between gap-14 px-5 sm:px-14 md:px-18 lg:px-26 py-14">
+      <div>
         <HeroBranding />
-        <div>
-          <NavButton
-            onClick={() => openPopup(true)}
-            className=" bg-green-600  lg:bg-black text-white px-7 py-2 text-md lg:text-xl"
-          >
-            Start Reading
-          </NavButton>
-        </div>
+        <NavButton
+          onClick={() => navigate("/explore")}
+          className="bg-green-700 lg:bg-black px-7 text-md lg:text-xl"
+        >
+          Start Reading
+        </NavButton>
       </div>
-      <HeroImage
-        src="https://miro.medium.com/v2/format:webp/4*SdjkdS98aKH76I8eD0_qjw.png"
-        label="Vichaar"
-      />
+      <LatestPosts />
     </section>
   );
 };

@@ -1,52 +1,75 @@
 @import "tailwindcss";
+@import "@fontsource-variable/source-serif-4";
 
-@font-face {
-  font-family: "gt-super";
-  src: url("/fonts/gt-super-400-normal.woff") format("woff");
-}
-
-.font-gt-super {
-  font-family: "gt-super";
+@theme {
+  --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
 }
 
 body {
   overflow-x: hidden;
 }
 
-.codex-editor__redactor {
-  padding-bottom: 0 !important;
+:focus-visible {
+  outline: 2px solid #15803d;
+  outline-offset: 2px;
 }
 
-.codex-editor--narrow .codex-editor__redactor{
+.codex-editor--narrow .codex-editor__redactor {
   margin: 0 !important;
 }
 
+/* Post text looks the same in the editor and on the post page */
 @layer components {
-  #first-paragraph {
-    @apply opacity-50;
+  .post-text {
+    @apply font-serif text-lg leading-8 break-words;
   }
-  .ce-header {
-    @apply opacity-50 transition-opacity duration-300; /* Default faded look */
+  .post-text h1,
+  .post-text h2,
+  .post-text h3,
+  .post-text h4 {
+    @apply font-bold leading-tight mt-8 mb-3;
   }
-
-  .focused {
-    @apply opacity-100; /* Fully visible after first focus */
+  .post-text h1 {
+    @apply text-3xl;
   }
-
-  h1.ce-header {
-    @apply text-3xl font-bold;
-  }
-  h2.ce-header {
+  .post-text h2 {
     @apply text-2xl;
   }
-  h3.ce-header {
+  .post-text h3 {
     @apply text-xl;
   }
-  h4.ce-header {
+  .post-text h4 {
     @apply text-lg;
   }
-  h5.ce-header,
-  h6.ce-header {
-    @apply text-base;
+  .post-text p {
+    @apply my-5;
+  }
+  .post-text a {
+    @apply underline;
+  }
+  .post-text ul,
+  .post-text ol {
+    @apply my-5 pl-7;
+  }
+  .post-text ul {
+    @apply list-disc;
+  }
+  .post-text ol {
+    @apply list-decimal;
+  }
+  .post-text li > ul,
+  .post-text li > ol {
+    @apply my-1;
+  }
+  .post-text code {
+    @apply bg-gray-100 rounded px-1 text-base;
+  }
+  .post-text td,
+  .post-text th {
+    @apply border border-gray-200 px-3 py-2 text-left align-top text-base;
+  }
+  .ce-block__content ul,
+  .ce-block__content ol {
+    @apply pl-0;
   }
 }

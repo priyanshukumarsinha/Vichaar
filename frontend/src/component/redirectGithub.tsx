@@ -1,8 +1,9 @@
 import { useEffect } from "react";
+import { REPOSITORY_URL } from "../constant";
 
 const Github = () => {
   useEffect(() => {
-    window.location.href = "https://github.com/priyanshukumarsinha/Vichaar";
+    window.location.replace(REPOSITORY_URL);
   }, []);
   return <></>;
 };

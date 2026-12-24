@@ -1,181 +1,88 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { errorMessage, getUserPosts, isStatus } from "../../handlers/postApi";
+import { getUser } from "../../handlers/userApi";
+import useTitle from "../../hooks/useTitle";
+import { useIsAuthStore, User } from "../../store/isAuthState";
+import PostList from "../AllBlogs/PostList";
+import BlogContainer from "../Blogs/BlogSection/BlogContainer";
 import BlogNavbar from "../Blogs/Navbar/BlogNavbar";
-import BlogDesc from "../AllBlogs/BlogDesc";
-import ProfileSidebar from "./ProfileSidebar";
-import ProfileSettings from "./ProfileSettings";
-import ProfileTabs from "./ProfileTabs";
-import EmailModal from "./EmailModel";
-import UsernameModal from "./UsernameModal";
-import DeleteAccountModal from "./DeleteAccountModal";
-import ProfileModal from "./ProfileModal";
-import ChangePasswordModal from "./ChangePasswordModal";
-import { useIsAuthStore } from "../../store/isAuthState";
-import { useRef } from "react";
+import Footer from "../Home/Footer/Footer";
 import NotFound from "../NotFound";
+import SignInFirst from "../SignInFirst";
+import ProfileImage from "../ui/ProfileImage";
+import ProfileSettings from "./ProfileSettings";
 
-interface Blog {
-  id: string;
-  authorName: string;
-  authorImg: string;
-  blogImg: string;
-  title: string;
-  isBookMarked: boolean;
-  likesCount: number;
-  comentCount: number;
-  publishDate: string;
-  readTime: string;
-  subHeading: string;
-}
-
-const Profile = () => {
-  const location = useLocation();
-  const userStore = useIsAuthStore((state) => state.user);
-  const [user, setUser] = useState(userStore);
-  const [blogData, setBlogData] = useState<Blog[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const isSelf = location.pathname === "/me" || location.pathname === "/u/";
-  const currentUserId = user?.id || "";
-  const [isAdmin, setIsAdmin] = useState(isSelf);
-
-  const [isShowHome, setIsShowHome] = useState(true);
-
-  const [showEmail, setShowEmail] = useState(false);
-  const [showUsername, setShowUsername] = useState(false);
-  const [showChangePassword, setShowChangePassword] = useState(false);
-  const [showProfileChange, setShowProfileChange] = useState(false);
-  const [deleteAccount, setDeleteAccount] = useState(false);
-
+// Someone's public page, or your own page and settings
+const Profile = ({ settings }: { settings?: boolean }) => {
+  const { username: wanted } = useParams<{ username?: string }>();
+  const { isAuth, user: me } = useIsAuthStore();
+  const isMe = isAuth && (!wanted || wanted === me.username);
+  const [other, setOther] = useState<User | null>(null);
   const [error, setError] = useState("");
-
-  const isAdminSet = useRef(false); // Prevents multiple updates
-
-  useEffect(() => {
-    setUser(userStore);
-  }, [showEmail, showUsername, showChangePassword, showProfileChange]);
+  const user = isMe ? me : other;
+  useTitle(settings ? "Settings" : user?.name);
 
   useEffect(() => {
+    if (isMe || !wanted) return;
+    let current = true;
+    setOther(null);
     setError("");
-    if (!isSelf) {
-      const username = location.pathname.split("/")[2] || "me";
-      axios
-        .post(`${BACKEND_URL}/user/u/${username}`)
-        .then((res) => {
-          const fetchedUser = res.data.data.user;
-          setUser(fetchedUser);
+    getUser(wanted)
+      .then((found) => current && setOther(found))
+      .catch((error) => current && setError(isStatus(error, 404) ? "There is nobody with this username." : errorMessage(error)));
+    return () => {
+      current = false;
+    };
+  }, [wanted, isMe]);
 
-          // Set isAdmin only once
-          if (!isAdminSet.current) {
-            setIsAdmin(fetchedUser.id === currentUserId);
-            isAdminSet.current = true; // Lock further updates
-          }
-        })
-        .catch((error) => {
-          console.log(error);
-          setError("User not found");
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [location.pathname]);
+  const username = user?.username ?? "";
+  const getPage = useCallback((page: number) => getUserPosts(username, page), [username]);
 
-  useEffect(() => {
-    setError("");
-    if (user?.username) {
-      setLoading(true);
-      axios
-        .get(`${BACKEND_URL}/blog/u/${user.username}`)
-        .then((res) => setBlogData(res.data.data.blogs))
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
-  }, [user]);
+  if (!wanted && !isAuth) return <SignInFirst />;
+  if (error) return <NotFound title="Profile not found" message={error} />;
 
-  if (error) {
-    return <NotFound message={error} />;
-  }
+  const tab = (label: string, path: string, active: boolean) => (
+    <Link to={path} aria-current={active ? "page" : undefined} className={`pb-3 ${active ? "border-b-1 border-black" : "opacity-70"}`}>
+      {label}
+    </Link>
+  );
 
   return (
-    <div className="min-h-screen">
+    <div className="flex flex-col items-center">
       <BlogNavbar />
-      {loading ? (
-        <div className="flex justify-center items-center h-96">
-          <p>Loading...</p>
-        </div>
-      ) : (
-        <div className="flex">
-          <div className="w-full lg:w-[65%] h-screen px-5 sm:px-10 md:px-20 lg:px-25 xl:px-40">
-            <p className="text-4xl font-bold my-12">{user?.name}</p>
-
-            {isAdmin && (
-              <ProfileTabs
-                isShowHome={isShowHome}
-                setIsShowHome={setIsShowHome}
-              />
-            )}
-
-            {isShowHome ? (
-              <div>
-                {blogData.length > 0 ? (
-                  blogData.map((blog) => (
-                    <Link to={`/blog/${blog.id}`} key={blog.id}>
-                      <BlogDesc
-                        authorName={blog.authorName}
-                        authorImg={blog.authorImg}
-                        blogImg={blog.blogImg}
-                        title={blog.title}
-                        isBookMarked={blog.isBookMarked}
-                        likesCount={blog.likesCount}
-                        comentCount={blog.comentCount}
-                        publishDate={blog.publishDate}
-                        readTime={blog.readTime}
-                        subHeading={blog.subHeading}
-                      />
-                    </Link>
-                  ))
-                ) : (
-                  <p className="h-[60vh] my-5 flex justify-center items-center bg-gray-100">
-                    <img
-                      src="https://static.tildacdn.net/tild3265-6337-4139-a339-323832653339/404.svg"
-                      alt="No Blogs Found"
-                      className="w-full"
-                    />
-                  </p>
-                )}
+      <BlogContainer className="pt-10">
+        {!user ? (
+          <p className="text-center py-20 opacity-60">Loading...</p>
+        ) : (
+          <>
+            <div className="flex gap-5 items-center">
+              <ProfileImage name={user.name || user.username} className="w-16 h-16 text-3xl" />
+              <div className="min-w-0">
+                <h1 className="text-3xl font-bold break-words">{user.name || user.username}</h1>
+                <p className="text-sm opacity-60">
+                  @{user.username}
+                  {user.pronouns && ` · ${user.pronouns}`}
+                </p>
               </div>
+            </div>
+            {user.bio && <p className="mt-5 whitespace-pre-wrap break-words">{user.bio}</p>}
+            {isMe && (
+              <nav className="flex gap-8 border-b border-gray-200 mt-8" aria-label="Your account">
+                {tab("Posts", "/me", !settings)}
+                {tab("Drafts", "/drafts", false)}
+                {tab("Settings", "/settings", !!settings)}
+              </nav>
+            )}
+            {settings ? (
+              <ProfileSettings />
             ) : (
-              <ProfileSettings
-                email={userStore?.email || ""}
-                username={user?.username || ""}
-                name={user?.name || ""}
-                onEmailClick={() => setShowEmail(true)}
-                onUsernameClick={() => setShowUsername(true)}
-                onProfileChangeClick={() => setShowProfileChange(true)}
-                onDeleteAccountClick={() => setDeleteAccount(true)}
-                onChangePasswordClick={() => setShowChangePassword(true)}
-              />
+              <PostList getPage={getPage} empty={isMe ? "You have not published anything yet." : "No posts yet."} />
             )}
-
-            {showEmail && <EmailModal fn={setShowEmail} />}
-            {showUsername && <UsernameModal fn={setShowUsername} />}
-            {deleteAccount && <DeleteAccountModal fn={setDeleteAccount} />}
-            {showProfileChange && <ProfileModal fn={setShowProfileChange} />}
-            {showChangePassword && (
-              <ChangePasswordModal fn={setShowChangePassword} />
-            )}
-          </div>
-
-          <ProfileSidebar
-            isAdmin={isAdmin}
-            fn={setIsShowHome}
-            findingUser={user || {}}
-          />
-        </div>
-      )}
+          </>
+        )}
+      </BlogContainer>
+      <Footer />
     </div>
   );
 };

@@ -1,24 +1,23 @@
-const NotFound = ({ message }: { message?: string }) => {
+import { Link } from "react-router-dom";
+import useTitle from "../hooks/useTitle";
+import BlogNavbar from "./Blogs/Navbar/BlogNavbar";
+
+const NotFound = ({ title = "Page not found", message = "The page you are looking for is not here." }: {
+  title?: string;
+  message?: string;
+}) => {
+  useTitle(title);
   return (
-    <div>
-      <div className="flex justify-center items-center flex-col font-bold">
-      <h1>404 - Not Found!</h1>
-      {message ? (
-        <p>{message}</p>
-      ) : (
-        <p>The page you are looking for is not available.</p>
-      )}
+    <>
+      <BlogNavbar />
+      <div className="min-h-[60vh] flex flex-col justify-center items-center gap-5 px-5 text-center">
+        <h1 className="text-3xl font-serif">{title}</h1>
+        <p className="opacity-70">{message}</p>
+        <Link to="/explore" className="underline font-medium">
+          Read the latest posts
+        </Link>
       </div>
-      <div>
-        <p className="my-5 flex justify-center items-center bg-gray-100">
-          <img
-            src="https://static.tildacdn.net/tild3265-6337-4139-a339-323832653339/404.svg"
-            alt="No Blogs Found"
-            className="h-full"
-          />
-        </p>
-      </div>
-    </div>
+    </>
   );
 };
 

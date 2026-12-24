@@ -1,5 +1,6 @@
 import axios from "axios";
 import { BACKEND_URL } from "../constant";
+import { withToken } from "./postApi";
 
 export interface Answer {
   answer: string | null; // null when no post holds the answer
@@ -11,6 +12,6 @@ export const askBlog = async (question: string): Promise<Answer> =>
     await axios.post(
       `${BACKEND_URL}/ask`,
       { question },
-      { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
+      withToken()
     )
   ).data.data;

@@ -1,7 +1,8 @@
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { Answer, askBlog } from "../../handlers/askApi";
-import { errorMessage, isStatus } from "../../handlers/postApi";
+import { errorMessage } from "../../handlers/postApi";
+import useTitle from "../../hooks/useTitle";
 import { useAuthStore } from "../../store/authState";
 import { useIsAuthStore } from "../../store/isAuthState";
 import BlogContainer from "../Blogs/BlogSection/BlogContainer";
@@ -11,6 +12,7 @@ import Footer from "../Home/Footer/Footer";
 
 // Asks a question and shows an answer taken from the posts, with its sources
 const Ask = () => {
+  useTitle("Ask this blog");
   const isAuth = useIsAuthStore((state) => state.isAuth);
   const openPopup = useAuthStore((state) => state.openPopup);
   const [question, setQuestion] = useState("");
@@ -30,7 +32,6 @@ const Ask = () => {
     try {
       setResult(await askBlog(question.trim()));
     } catch (error) {
-      if (isStatus(error, 401)) openPopup(true);
       setError(errorMessage(error));
     } finally {
       setAsking(false);
@@ -55,9 +56,10 @@ const Ask = () => {
             maxLength={500}
             aria-label="Your question"
             placeholder="What would you like to know?"
-            className="w-full border border-gray-200 rounded p-3 text-sm outline-none focus:border-gray-400"
+            className="w-full border border-gray-200 rounded p-3 text-base sm:text-sm outline-none focus:border-gray-400"
           />
           <BlogNavButton
+            type="submit"
             className="bg-green-700 text-white text-xs mt-3"
             disabled={asking || tooShort}
           >

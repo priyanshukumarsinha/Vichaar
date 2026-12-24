@@ -1,3 +1,4 @@
+import useTitle from "../../hooks/useTitle";
 import Footer from "../Home/Footer/Footer";
 import Navbar from "../Home/Navbar/Navbar";
 import ContainerDiv from "../ui/ContainerDiv";
@@ -5,6 +6,7 @@ import Heading from "../ui/Heading";
 import AboutContent from "./AboutContent";
 
 const About = () => {
+  useTitle("About");
   return (
     <>
       <Navbar />

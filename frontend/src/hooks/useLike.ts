@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { errorMessage, getLike, isStatus, toggleLike } from "../handlers/postApi";
+import { errorMessage, getLike, toggleLike } from "../handlers/postApi";
 import { useAuthStore } from "../store/authState";
 import { useIsAuthStore } from "../store/isAuthState";
 
@@ -17,7 +17,7 @@ const useLike = (postId: string, initialCount: number) => {
   }, [initialCount]);
 
   useEffect(() => {
-    if (!isAuth) return;
+    if (!isAuth) return setLiked(false);
     let current = true;
     getLike(postId)
       .then((like) => {
@@ -43,7 +43,6 @@ const useLike = (postId: string, initialCount: number) => {
       setLiked(like.liked);
       setLikesCount(like.likesCount);
     } catch (error) {
-      if (isStatus(error, 401)) openPopup(true);
       setError(errorMessage(error));
     } finally {
       saving.current = false;

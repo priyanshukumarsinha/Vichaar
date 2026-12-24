@@ -5,9 +5,9 @@ interface HeadingProps {
   className?: string;
 }
 
-const Heading = ({ children, className }: HeadingProps) => {
+const Heading = ({ children, className = "" }: HeadingProps) => {
   return (
-    <div className={`font-medium text-3xl font-gt-super ${className}`}>
+    <div className={`font-medium text-3xl font-serif ${className}`}>
       {children}
     </div>
   );

@@ -1,29 +1,19 @@
-interface AuthorIntroProps {
-  src?: string;
-  name: string;
-  authorImg?: string;
-}
+import { Link } from "react-router-dom";
+import ProfileImage from "../ui/ProfileImage";
 
-const AuthorIntro = ({ src, name, authorImg }: AuthorIntroProps) => {
-  return (
-    <div className="flex gap-2 items-center">
-      {authorImg ? (
-        <img
-          src={authorImg}
-          alt="author"
-          className="w-6 h-6 rounded-full object-cover"
-        />
-      ) : (
-        <button
-          className={`py-1 text-xs px-2 rounded-full font-bold bg-gray-300 ${
-            src ? `bg-[url(${src})]` : ""
-          } `}
-        >
-          {src ? "" : name[0]}
-        </button>
-      )}
+const AuthorIntro = ({ name, username }: { name: string; username?: string }) => {
+  const author = (
+    <>
+      <ProfileImage name={name} className="w-6 h-6 text-xs" />
       <span className="text-xs font-medium">{name}</span>
-    </div>
+    </>
+  );
+  return username ? (
+    <Link to={`/u/${encodeURIComponent(username)}`} className="inline-flex gap-2 items-center hover:underline">
+      {author}
+    </Link>
+  ) : (
+    <span className="inline-flex gap-2 items-center">{author}</span>
   );
 };
 

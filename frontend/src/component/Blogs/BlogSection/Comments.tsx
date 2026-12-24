@@ -5,7 +5,6 @@ import {
   deleteComment,
   errorMessage,
   getComments,
-  isStatus,
 } from "../../../handlers/postApi";
 import { useAuthStore } from "../../../store/authState";
 import { useIsAuthStore } from "../../../store/isAuthState";
@@ -47,7 +46,6 @@ const Comments = ({ postId, onCountChange }: CommentsProps) => {
     try {
       await action();
     } catch (error) {
-      if (isStatus(error, 401)) openPopup(true);
       setError(errorMessage(error));
     } finally {
       setSaving(false);
@@ -83,9 +81,10 @@ const Comments = ({ postId, onCountChange }: CommentsProps) => {
             rows={3}
             aria-label="Your comment"
             placeholder="Write a comment ..."
-            className="w-full border border-gray-200 rounded p-3 text-sm outline-none focus:border-gray-400"
+            className="w-full border border-gray-200 rounded p-3 text-base sm:text-sm outline-none focus:border-gray-400"
           />
           <BlogNavButton
+            type="submit"
             className="bg-green-700 text-white text-xs mt-2"
             disabled={saving || !text.trim()}
           >

@@ -1,9 +1,9 @@
 import { memo } from "react";
 import FooterNavLinks from "./components/FooterNavLinks";
 
-const Footer = ({ className }: { className?: string }) => {
+const Footer = ({ className = "border-gray-200" }: { className?: string }) => {
   return (
-    <footer className={`border-t-1 w-full bg-white z-1 ${className}`}>
+    <footer className={`border-t-1 w-full bg-white ${className}`}>
       <FooterNavLinks />
     </footer>
   );

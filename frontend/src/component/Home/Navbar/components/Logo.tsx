@@ -1,14 +1,10 @@
-import { useNavigate } from "react-router-dom";
-import Heading from "../../../ui/Heading";
+import { Link } from "react-router-dom";
 
 const Logo = () => {
-  const navigate = useNavigate();
   return (
-    <div className="cursor-pointer" onClick={() => navigate("/")}>
-      <Heading>
-        <span className="font-bold">Vichaar</span>
-      </Heading>
-    </div>
+    <Link to="/" className="font-bold text-3xl font-serif">
+      Vichaar
+    </Link>
   );
 };
 

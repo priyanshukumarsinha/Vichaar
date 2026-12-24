@@ -1,33 +1,41 @@
+import { useCallback } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { getPosts } from "../../handlers/postApi";
+import useTitle from "../../hooks/useTitle";
 import BlogContainer from "../Blogs/BlogSection/BlogContainer";
 import BlogNavbar from "../Blogs/Navbar/BlogNavbar";
+import SearchInput from "../Blogs/SearchInput/SearchInput";
 import Footer from "../Home/Footer/Footer";
-import { Suspense, lazy } from "react";
-import useFetchBlogs from "../../hooks/useFetchBlogs";
+import PostList from "./PostList";
 
-// Lazy-load BlogList
-const BlogList = lazy(() => import("../BlogList"));
-
+// The feed. "?q=" searches it and "?tag=" shows one topic.
 const AllBlogs = () => {
-  const { blogData, loading } = useFetchBlogs();
+  const [params] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const tag = params.get("tag") ?? "";
+  const getPage = useCallback(
+    (page: number) => getPosts(page, { q: q || undefined, tag: tag || undefined }),
+    [q, tag]
+  );
+  const heading = q ? `Results for “${q}”` : tag ? `Topic: ${tag}` : "";
+  useTitle(heading || "Latest posts");
 
   return (
-    <div className="w-full flex justify-center items-center flex-col">
+    <div className="w-full flex items-center flex-col">
       <BlogNavbar />
-
-      {loading ? (
-        <div className="h-[80vh] flex justify-center items-center">Loading blogs...</div>
-      ) : (
-        <BlogContainer>
-          {blogData.length > 0 ? (
-            <Suspense fallback={<div>Loading component...</div>}>
-              <BlogList blogs={blogData} />
-            </Suspense>
-          ) : (
-            <p>No blogs found.</p>
-          )}
-        </BlogContainer>
-      )}
-
+      <BlogContainer className="pt-5">
+        <SearchInput className="flex md:hidden" />
+        <h1 className={heading ? "font-bold text-xl mt-5 break-words" : "sr-only"}>{heading || "Latest posts"}</h1>
+        {heading && (
+          <Link to="/explore" className="text-sm underline opacity-70">
+            Show all posts
+          </Link>
+        )}
+        <PostList
+          getPage={getPage}
+          empty={heading ? "No posts match this. Try a different or shorter word." : "No posts yet. Yours could be the first."}
+        />
+      </BlogContainer>
       <Footer />
     </div>
   );

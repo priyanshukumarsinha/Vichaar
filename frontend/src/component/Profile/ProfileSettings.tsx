@@ -1,64 +1,54 @@
-import ProfileImage from "../ui/ProfileImage";
-import SettingItem from "./SettingItem";
+import { useState } from "react";
+import { useIsAuthStore } from "../../store/isAuthState";
+import {
+  ChangePasswordModal,
+  DeleteAccountModal,
+  EmailModal,
+  ProfileModal,
+  UsernameModal,
+} from "./SettingsModals";
 
-interface profilesettingProps {
-    email: string,
-    username: string,
-    name: string
-    onEmailClick: () => void,
-    onUsernameClick: () => void,
-    onProfileChangeClick: () => void,
-    onDeleteAccountClick: () => void,
-    onChangePasswordClick: () => void
-}
+const modals = {
+  email: EmailModal,
+  username: UsernameModal,
+  profile: ProfileModal,
+  password: ChangePasswordModal,
+  delete: DeleteAccountModal,
+};
 
-const ProfileSettings = ({
-    email,
-    username,
-    name,
-    onEmailClick,
-    onUsernameClick,
-    onProfileChangeClick,
-    onDeleteAccountClick,
-    onChangePasswordClick,
-  }: profilesettingProps) => {
-    return (
-      <>
-        {/* Email, Username, and Profile Information */}
-        <div className="py-10 flex flex-col gap-7 border-b border-gray-200">
-          <SettingItem label="Email address" value={email} onClick={onEmailClick} />
-          <SettingItem label="Username" value={username} onClick={onUsernameClick} />
-          <div className="flex justify-between text-sm">
-            <p className="font-medium">Profile Information</p>
-            <p
-              className="opacity-60 hover:opacity-100 flex gap-2 items-center cursor-pointer"
-              onClick={onProfileChangeClick}
-            >
-              {name}
-              <ProfileImage className="w-6 h-6 text-xs" />
-            </p>
-          </div>
-        </div>
-  
-        {/* Change Password */}
-        <div className="py-10 flex flex-col gap-7 border-b border-gray-200">
-          <SettingItem label="Change Password" onClick={onChangePasswordClick} value="***********" />
-        </div>
-  
-        {/* Delete Account */}
-        <div className="py-10 flex flex-col gap-7 border-b border-gray-200">
-          <div className="flex flex-col gap-2 text-sm">
-            <p className="font-medium text-red-500 cursor-pointer" onClick={onDeleteAccountClick}>
-              Delete Account
-            </p>
-            <p className="opacity-60 hover:opacity-100">
-              Permanently delete your account and all of your content.
-            </p>
-          </div>
-        </div>
-      </>
-    );
-  };
-  
+const ProfileSettings = () => {
+  const user = useIsAuthStore((state) => state.user);
+  const [open, setOpen] = useState<keyof typeof modals | null>(null);
+  const OpenModal = open && modals[open];
+
+  const settings: { id: keyof typeof modals; label: string; value?: string }[] = [
+    { id: "email", label: "Email address", value: user.email },
+    { id: "username", label: "Username", value: user.username },
+    { id: "profile", label: "Name, pronouns and bio", value: user.name },
+    { id: "password", label: "Password" },
+  ];
+
+  return (
+    <>
+      <ul className="py-4 mb-2">
+        {settings.map(({ id, label, value }) => (
+          <li key={id} className="flex justify-between items-center gap-5 text-sm py-4 border-b border-gray-100">
+            <div className="min-w-0">
+              <p className="font-medium">{label}</p>
+              {value && <p className="opacity-60 truncate">{value}</p>}
+            </div>
+            <button type="button" className="underline cursor-pointer" aria-label={`Change ${label.toLowerCase()}`} onClick={() => setOpen(id)}>
+              Change
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="font-medium text-red-600 text-sm cursor-pointer mb-12" onClick={() => setOpen("delete")}>
+        Delete account
+      </button>
+      {OpenModal && <OpenModal onClose={() => setOpen(null)} />}
+    </>
+  );
+};
 
 export default ProfileSettings;

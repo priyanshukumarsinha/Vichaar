@@ -1,26 +1,53 @@
 import { create } from "zustand";
-import authHandler from "../handlers/authHandler";
-const user = authHandler();
+import { forget, readStored, store } from "../handlers/storage";
 
 export interface User {
-    name?: string;
-    email?: string;
-    id?: string;
-    username?: string;
-    bio ?: string;
-    pronouns ?: string;
+  name?: string;
+  email?: string;
+  id?: string;
+  username?: string;
+  bio?: string | null;
+  pronouns?: string | null;
 }
 
-interface isAuthState {
-    isAuth: boolean;
-    user: User;
-    setIsAuth: (isAuth: boolean) => void;
-    setUser: (user: User) => void;
+interface IsAuthState {
+  isAuth: boolean;
+  user: User;
+  signIn: (token: string, user: User) => void;
+  signOut: () => void;
+  setUser: (user: User) => void;
 }
 
-export const useIsAuthStore = create<isAuthState>((set) => ({
-    isAuth: Object.keys(user).length > 0 ? true : false,
-    user: user,
-    setIsAuth: (isAuth: boolean) => set({ isAuth }),
-    setUser: (user: User) => set({ user })
+// The token is stored as plain text, as earlier versions did
+export const getToken = () => {
+  try {
+    return localStorage.getItem("token");
+  } catch {
+    return null;
+  }
+};
+
+const savedUser = getToken() ? readStored<User>("user") : null;
+
+export const useIsAuthStore = create<IsAuthState>((set) => ({
+  isAuth: !!savedUser?.id,
+  user: savedUser ?? {},
+  signIn: (token, user) => {
+    try {
+      localStorage.setItem("token", token);
+    } catch {
+      // the person stays signed in until the page is closed
+    }
+    store("user", user);
+    set({ isAuth: true, user });
+  },
+  signOut: () => {
+    forget("token");
+    forget("user");
+    set({ isAuth: false, user: {} });
+  },
+  setUser: (user) => {
+    store("user", user);
+    set({ user });
+  },
 }));

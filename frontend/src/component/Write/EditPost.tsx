@@ -3,9 +3,10 @@ import { useParams } from "react-router-dom";
 import { errorMessage, getPost, isStatus, Post } from "../../handlers/postApi";
 import { useIsAuthStore } from "../../store/isAuthState";
 import NotFound from "../NotFound";
+import SignInFirst from "../SignInFirst";
 import Write from "./Write";
 
-// Opens one of your published posts in the editor
+// Opens one of your posts or drafts in the editor
 const EditPost = () => {
   const { id = "" } = useParams<{ id: string }>();
   const { isAuth, user } = useIsAuthStore();
@@ -13,6 +14,7 @@ const EditPost = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!isAuth) return;
     let current = true;
     setPost(null);
     setError("");
@@ -26,13 +28,14 @@ const EditPost = () => {
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, isAuth]);
 
-  if (error) return <NotFound message={error} />;
+  if (!isAuth) return <SignInFirst />;
+  if (error) return <NotFound title="Cannot open this post" message={error} />;
   if (!post) return <p className="p-10 text-center">Loading...</p>;
   // The server checks this too. This only avoids showing a useless editor.
-  if (isAuth && post.authorId !== user.id)
-    return <NotFound message="You can edit only your own posts." />;
+  if (post.authorId !== user.id)
+    return <NotFound title="Cannot open this post" message="You can edit only your own posts." />;
 
   return <Write key={post.id} post={post} />;
 };

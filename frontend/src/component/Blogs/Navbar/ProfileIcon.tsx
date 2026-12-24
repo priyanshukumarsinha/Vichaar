@@ -1,69 +1,69 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useIsAuthStore } from "../../../store/isAuthState";
 import ProfileImage from "../../ui/ProfileImage";
 
-const ProfileIcon = ({
-  className,
-  fn,
-  show,
-}: {
-  className?: string;
-  fn?: Function;
-  show?: Boolean;
-}) => {
-  
-  const logOutUser = () => {
-    localStorage.clear();
-    window.location.href = "/";
-  }
+const links = [
+  { label: "Profile", path: "/me" },
+  { label: "Drafts", path: "/drafts" },
+  { label: "Saved posts", path: "/saved" },
+  { label: "Settings", path: "/settings" },
+];
 
-  const user = useIsAuthStore((state) => state.user);
-  
-  const email = user?.email || "";
-  const hiddenEmail = email
-    .split("")
-    .map((char, index) => {
-      if (index < 3 || index > email.indexOf("@") - 1) {
-        return char;
-      }
-      return "*";
-    })
-    .join("");
+const ProfileIcon = () => {
+  const { user, signOut } = useIsAuthStore();
+  const [show, setShow] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
-    const src = ""
+  // a click anywhere else, or Escape, closes the menu
+  useEffect(() => {
+    if (!show) return;
+    const onClick = (e: MouseEvent) => !menu.current?.contains(e.target as Node) && setShow(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setShow(false);
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [show]);
 
-    const navigate = useNavigate();
+  const itemClass = "block w-full text-left cursor-pointer p-4 hover:opacity-100 opacity-70 text-sm font-medium";
 
   return (
-    <div
-      className={`flex items-center gap-2 sm:pl-5 p-0  ${className}`}
-      onClick={() => {
-        fn ? fn(!show) : null;
-      }}
-    >
-      <ProfileImage src = {src} />
+    <div ref={menu} className="relative ml-1 sm:ml-3">
+      <button
+        type="button"
+        aria-label="Your account"
+        aria-expanded={show}
+        className="block cursor-pointer rounded-full"
+        onClick={() => setShow(!show)}
+      >
+        <ProfileImage name={user.name || user.username} />
+      </button>
       {show && (
-        <div className="w-[250px] opacity-100 z-20 bg-white absolute top-14 right-3 rounded shadow-[0px_0px_5px_1px_#e2e8f0] p-3 px-5">
-          <ul>
-            <li className="cursor-pointer p-4 hover:opacity-100 opacity-70  text-sm font-medium"
-            onClick={() => navigate("/me")}
+        <ul className="w-[220px] z-20 bg-white absolute top-12 right-0 rounded shadow-[0px_0px_5px_1px_#e2e8f0] p-2">
+          {links.map(({ label, path }) => (
+            <li key={path}>
+              <Link to={path} className={itemClass} onClick={() => setShow(false)}>
+                {label}
+              </Link>
+            </li>
+          ))}
+          <li className="border-t border-gray-100">
+            <button
+              type="button"
+              className={itemClass}
+              onClick={() => {
+                signOut();
+                navigate("/");
+              }}
             >
-              Profile
-            </li>
-            <li className="cursor-pointer p-4 hover:opacity-100 opacity-70 text-sm font-medium"
-            onClick={() => navigate("/settings")}
-            
-            >
-              Settings
-            </li>
-            <li 
-            onClick={logOutUser}
-            className=" cursor-pointer p-4 text-sm font-medium hover:bg-gray-100 bg-gray-50 border hover:border-0 border-gray-100">
-              <p>Logout</p>
-              <p className="opacity-50 text-xs py-2">{hiddenEmail}</p>
-            </li>
-          </ul>
-        </div>
+              Sign out
+            </button>
+          </li>
+        </ul>
       )}
     </div>
   );
