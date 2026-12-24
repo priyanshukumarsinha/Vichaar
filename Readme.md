@@ -1,93 +1,98 @@
 # Vichaar
 
-A full-stack blogging platform where people can sign up, write formatted posts and read what others publish.
+A full-stack blogging platform where people can sign up, write formatted posts, read what others publish and ask questions that are answered from the posts.
 
-[Live site](https://vichaar.0xpks.site)
+[Live site](https://vichaar-rose.vercel.app)
 
 ![Vichaar home page](project.png)
 
+> **Version 1.** New ideas go into [Repeat](https://github.com/priyanshukumarsinha/Repeat), the next version, which is in progress.
+
 ## Features
 
-- Sign up and sign in with an email or username
-- Rich-text editor for writing posts
-- Feed of posts, newest first, with an estimated read time
-- Likes and comments, and editing your own posts
-- "Ask this blog": answers a question from published posts and links the posts it used
-- Public profile pages
-- Account settings: update your details, change your password or delete your account
+- **Write:** headings, lists, checklists, tables, pictures and a cover. Unsaved text survives a closed tab, and drafts stay private until you publish.
+- **Read:** a feed that loads page by page, topics, public profiles, likes and comments. Reading needs no account.
+- **Find:** search by title, subtitle, topic or author, and save posts for later.
+- **Ask this blog:** answers a question from published posts and links the posts it used.
+- **Your account:** change your details or password, or delete the account with everything in it.
+- Works on phones and laptops, and can be installed from the browser.
 
 ## Tech stack
 
 | Part | Built with |
 | --- | --- |
 | Frontend | React, TypeScript, Tailwind CSS, Zustand, Editor.js, Vite |
-| Backend | Hono on Cloudflare Workers |
+| Backend | Hono on Cloudflare Workers, Zod |
 | Database | PostgreSQL with Prisma ORM and Prisma Accelerate |
 | AI | Gemini for embeddings and answers, pgvector for search |
-| Validation | Zod |
-| Deployment | Vercel, Cloudflare Workers, Docker, GitHub Actions |
+| Tests | Vitest, with a real PostgreSQL (PGlite) for the backend |
+| Deployment | Vercel, Cloudflare Workers, GitHub Actions, Docker |
 
-## Project structure
+## Try it on your computer
 
-```
-frontend/   React app
-backend/    Hono API and Prisma schema
-common/     Shared Zod schemas, published as vichaar-common
-```
-
-## Run it locally
-
-You need Node.js 20 or later, a PostgreSQL database and a Prisma Accelerate connection string.
-
-### Backend
+You need Node.js 22 or later. No keys or database are needed.
 
 ```bash
 cd backend
 npm install
-cp .dev.vars.example .dev.vars   # add your own values
-npx prisma generate --no-engine
-npx wrangler dev
+npm run demo        # the API with sample posts, forgotten when it stops
 ```
 
-To create the tables, add two values to `backend/.env`, then run `npx prisma migrate deploy`:
-
-- `DATABASE_URL`: the Accelerate connection string
-- `DIRECT_URL`: the direct PostgreSQL connection string
-
-The API runs at `http://localhost:8787`.
-
-### Frontend
+In a second terminal:
 
 ```bash
 cd frontend
 npm install
+echo "VITE_BACKEND_URL=http://localhost:8787/api/v1" > .env.local
 npm run dev
 ```
 
-The app uses the deployed API by default. To use your local one, change `BACKEND_URL` in `frontend/src/constant.ts`.
+Sign in as `demo` with the password `demo123`. Only "Ask this blog" needs a `GEMINI_API_KEY`.
+
+Without `.env.local`, the site uses the live API.
+
+### Use your own database
+
+```bash
+cd backend
+cp .dev.vars.example .dev.vars   # add your own values
+npx prisma generate --no-engine
+npm run dev
+```
+
+To create the tables, put two values in `backend/.env`, then run `npx prisma migrate deploy`:
+
+- `DATABASE_URL`: the Prisma Accelerate connection string
+- `DIRECT_URL`: the direct PostgreSQL connection string
 
 ## API
 
-All routes start with `/api/v1`. Routes marked "Yes" need an `Authorization: Bearer <token>` header.
+All routes start with `/api/v1`. Routes marked "Yes" need an `Authorization: Bearer <token>` header. Lists return ten posts, and `?page=2` gets the next ten.
 
 | Method | Route | What it does | Sign-in needed |
 | --- | --- | --- | --- |
 | POST | `/user/signup` | Create an account | No |
-| POST | `/user/signin` | Sign in and get a token | No |
+| POST | `/user/signin` | Sign in with an email or username | No |
 | PUT | `/user/update` | Update your details | Yes |
 | PUT | `/user/password` | Change your password | Yes |
-| DELETE | `/user/delete` | Delete your account | Yes |
-| POST | `/user/u/:username` | Get a public profile | No |
-| POST | `/blog/create` | Create a post | Yes |
-| GET | `/blog/blogs` | List posts | No |
-| GET | `/blog/b/:id` | Get one post | No |
+| DELETE | `/user/delete` | Delete your account and everything in it | Yes |
+| GET | `/user/u/:username` | Get a public profile | No |
+| GET | `/blog/blogs` | List posts. `?q=` searches, `?tag=` picks a topic. | No |
 | GET | `/blog/u/:username` | List a user's posts | No |
-| PUT | `/blog` | Edit your post | Yes |
-| GET | `/blog/:id/like` | Check whether you liked a post | Yes |
-| POST | `/blog/:id/like` | Like a post, or take the like back | Yes |
+| GET | `/blog/drafts` | List your drafts | Yes |
+| GET | `/blog/bookmarks` | List the posts you saved | Yes |
+| GET | `/blog/bookmarks/ids` | Only the ids of those posts | Yes |
+| GET | `/blog/b/:id` | Get one post. A draft opens only for its author. | No |
+| POST | `/blog/create` | Create a post or a draft | Yes |
+| PUT | `/blog` | Edit, publish or unpublish your post | Yes |
+| DELETE | `/blog/:id` | Delete your post | Yes |
+| GET, POST | `/blog/:id/like` | Check, add or take back your like | Yes |
+| POST | `/blog/:id/bookmark` | Save a post, or remove it | Yes |
 | GET | `/blog/:id/comments` | List comments, newest first | No |
 | POST | `/blog/:id/comment` | Add a comment | Yes |
 | DELETE | `/blog/:id/comment/:commentId` | Delete your comment | Yes |
+| POST | `/image` | Save a picture. The body is the file. | Yes |
+| GET | `/image/:id` | Get a picture | No |
 | POST | `/ask` | Answer a question from the posts, with sources | Yes |
 
 [How "Ask this blog" works](backend/README.md#ask-this-blog), with its limits and a 20-question test.
@@ -95,28 +100,42 @@ All routes start with `/api/v1`. Routes marked "Yes" need an `Authorization: Bea
 ## Security
 
 - Passwords are hashed with PBKDF2-SHA-256 and a random salt for each user. Older plain-text passwords are replaced with a hash at the next sign-in.
+- A sign-in lasts 30 days. A wrong password and an unknown name get the same answer.
 - Post content is cleaned before it is shown, so a post cannot run code in a reader's browser.
+- Uploads are checked by their first bytes. SVG is refused, because it can contain code.
 - Secrets are stored as Cloudflare Worker secrets and are not kept in this repository.
 
 ## Tests
 
-Run `npm test` in `backend` and in `frontend`. The backend tests use a small in-memory database, and a temporary PostgreSQL for "Ask this blog". No keys are needed.
+Run `npm test` in `backend` and in `frontend`. No keys are needed. GitHub runs them, with the build and the code check, on every pull request.
 
-## Deploy the backend
+**Load test:** 20 connections for 10 seconds on the feed gave about 600 requests a second, with half answered within 31 ms and 99% within 60 ms. This was the demo API with six posts on a two-core machine. It says nothing about the speed of the live site.
+
+## Deploy
+
+Update the database first. The changes only add to it, apart from removing repeated likes, so the old version keeps working meanwhile.
 
 ```bash
 cd backend
+npm ci
 npx prisma generate --no-engine
+npx prisma migrate status            # shows what is waiting
+npx prisma migrate deploy
 npm run deploy
 npx wrangler secret put DATABASE_URL
 npx wrangler secret put JWT_SECRET
 npx wrangler secret put GEMINI_API_KEY   # only for "Ask this blog"
 ```
 
-Set the secrets after the first deploy that no longer has them in `wrangler.json`. The API will not work until `DATABASE_URL` and `JWT_SECRET` are set.
+The secrets are needed only the first time. Vercel publishes the site when `main` changes, so merge after the backend works.
 
-"Ask this blog" also needs its tables. Run `npx prisma migrate deploy` once, with the two values in `backend/.env` described above. It only adds to the database: the pgvector extension, two tables and one view.
+## Limits
 
-## Author
+- There is no "forgot password" email. An account without its password cannot be opened.
+- Search looks at titles, subtitles, topics and authors, not at the full text. "Ask this blog" does read the text.
+- Pictures are kept in the database, at up to 500 KB each after the browser shrinks them. GIFs lose their movement.
+- Nothing slows down repeated password guesses yet, apart from Cloudflare's own protection.
 
-[Priyanshu Kumar Sinha](https://0xpks.site)
+## Authors
+
+[Priyanshu Kumar Sinha](https://priyanshukumarsinha.vercel.app), with [Sneha R](https://github.com/SnehaR17) and Harshith, who worked on the profile and settings pages.

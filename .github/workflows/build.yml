@@ -1,6 +1,6 @@
 name: Build on Push and PR
 
-on: 
+on:
   push:
     branches:
       - main
@@ -12,41 +12,32 @@ jobs:
   build:
     name: Build the project
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Use Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Install Dependencies
-        working-directory: frontend
-        run: npm install
-
-      - name: Run Build
-        working-directory: frontend
-        run: npm run build
-
-      - name: Run Tests
-        working-directory: frontend
-        run: npm test
+          node-version: "22"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
 
   backend-tests:
     name: Test the backend
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Use Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Install Dependencies
-        working-directory: backend
-        run: npm ci
-
-      - name: Run Tests
-        working-directory: backend
-        run: npm test
+          node-version: "22"
+      - run: npm ci
+      - run: npx prisma generate --no-engine
+      - run: npm test
+      - run: npm run typecheck
+      - run: npx wrangler deploy --dry-run

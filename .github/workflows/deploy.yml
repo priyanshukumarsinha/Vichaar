@@ -1,25 +1,25 @@
 name: Build and Deploy to Docker Hub
 
-on:
-  push:
-    branches:
-      - main
+# Run it by hand from the Actions tab. The live site is on Vercel, so this is
+# only for a copy on your own server. It needs these repository secrets:
+# DOCKER_USERNAME, DOCKER_PASSWORD, SSH_HOST, SSH_USERNAME and SSH_KEY.
+on: workflow_dispatch
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
     steps:
       - name: Check Out Repo
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Log in to Docker Hub
-        uses: docker/login-action@v1
+        uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and Push Docker image
-        uses: docker/build-push-action@v2
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
@@ -30,12 +30,12 @@ jobs:
         run: docker pull priyanshukumarsinha/vichaar:latest
 
       - name: Deploy to EC2
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_KEY }}
-          script:
+          script: |
             sudo docker pull priyanshukumarsinha/vichaar:latest
             sudo docker stop vichaar || true
             sudo docker rm vichaar || true

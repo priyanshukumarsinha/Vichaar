@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
