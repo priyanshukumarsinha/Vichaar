@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 const signupInput = z.object({
-  email: z.string().email(),
-  name: z.string().optional(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  name: z.string().min(3, { message: "Name should be atleast 3 characters" }).optional(),
+  password: z.string().min(6, { message: "Password should be atleast 6 characters" }),
+  username: z.string().min(3, { message: "Username should be atleast 3 characters" }),
 });
 
 type SignupType = z.infer<typeof signupInput>;
@@ -36,11 +37,14 @@ type UpdatePostType = z.infer<typeof updatePostInput>;
 
 export {
   signupInput,
-  SignupType,
   signinInput,
-  SigninType,
   createPostInput,
-  CreatePostType,
   updatePostInput,
-  UpdatePostType,
 };
+
+export type {
+  SignupType,
+  SigninType,
+  CreatePostType,
+  UpdatePostType
+}

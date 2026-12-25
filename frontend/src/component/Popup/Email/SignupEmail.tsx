@@ -13,6 +13,8 @@ import { useIsAuthStore } from "../../../store/isAuthState";
 import axios from "axios";
 import { BACKEND_URL } from "../../../constant";
 
+import {signupInput} from "vichaar-common";
+
 interface SignupEmailProps {
   closePopup: () => void;
   goBack: () => void;
@@ -50,6 +52,14 @@ const SignupEmail = ({ closePopup, goBack }: SignupEmailProps) => {
       setErrorMessage("");
 
       console.log("Signup in progress...");
+
+      const validatedData = signupInput.safeParse({ email, name, password, username: name });
+
+      if (!validatedData.success) {
+        const errorList = validatedData.error;
+        // we always show the first error first
+        throw new Error(errorList.issues[0].message || "Invalid input data");
+      }
 
       const { data } = await axios.post(`${BACKEND_URL}/user/signup`, {
         email,
