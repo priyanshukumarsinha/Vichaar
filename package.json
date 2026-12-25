@@ -1,0 +1,17 @@
+{
+  "name": "vichaar",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["backend", "common", "frontend"],
+  "description": "Hello Vichaar",
+  "homepage": "https://github.com/priyanshukumarsinha/Vichaar#readme",
+  "bugs": {
+    "url": "https://github.com/priyanshukumarsinha/Vichaar/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/priyanshukumarsinha/Vichaar.git"
+  },
+  "license": "ISC",
+  "author": ""
+}
