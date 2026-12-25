@@ -19,9 +19,11 @@ const signinInput = z.object({
 type SigninType = z.infer<typeof signinInput>;
 
 const createPostInput = z.object({
-  title: z.string().min(3).max(100),
-  content: z.string().min(10),
-  published: z.boolean().default(false),
+  title: z.string().min(3, { message: "Title must be at least 3 characters long" }).max(100, { message: "Title must be at most 100 characters long" }),
+  content: z.string().min(1, { message: "Content is required" }),
+  published: z.boolean().optional(),
+  image: z.string().url("The cover image must be a valid URL").optional(),
+  subHeading: z.string().min(3, { message: "Sub-heading must be at least 3 characters long" }).max(200, { message: "Sub-heading must be at most 200 characters long" }).optional()
 });
 
 type CreatePostType = z.infer<typeof createPostInput>;

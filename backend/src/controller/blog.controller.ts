@@ -25,18 +25,25 @@ model Post {
 */
 
 const blogSchema = z.object({
-  title: z.string().min(3).max(255),
-  content: z.string().min(3),
+  title: z.string().min(3, { message: "Title must be at least 3 characters long" }).max(100, { message: "Title must be at most 100 characters long" }),
+  content: z.string().min(1, { message: "Content is required" }),
   published: z.boolean().optional(),
-  image: z.string().optional(),
-  subHeading: z.string().optional()
+  image: z.string().url("The cover image must be a valid URL").optional(),
+  subHeading: z.string().max(200, { message: "Sub-heading must be at most 200 characters long" }).optional()
 });
 
 export const createBlog = async (c: Context) => {
   // Create a blog post
   try {
     const body = await c.req.json(); // Parse request body
-    const validatedBody = blogSchema.parse(body); // Validate the request body
+    const validatedBody = createPostInput.safeParse(body);
+
+    if (!validatedBody.success) {
+      const errorList = validatedBody.error;
+      // we always show the first error first
+      return jsonResponse(c, 400, "error", errorList.issues[0].message || "Invalid input data");
+    }
+
     const prisma = c.get("prisma");
 
     // Extract the user ID from the request
@@ -54,17 +61,17 @@ export const createBlog = async (c: Context) => {
     }
 
     // calculate read time
-    const readTime = Math.ceil(validatedBody.content.length / 200);
+    const readTime = Math.ceil(validatedBody.data.content.length / 200);
 
     // Create the blog post
     const post = await prisma.post.create({
       data: {
-        title: validatedBody.title,
-        content: validatedBody.content,
-        published: validatedBody.published || false,
+        title: validatedBody.data.title,
+        content: validatedBody.data.content,
+        published: validatedBody.data.published || false,
         authorId: userId,
         authorName: author?.name,
-        subHeading: validatedBody.subHeading || "",
+        subHeading: validatedBody.data.subHeading || "",
         readTime,
       },
     });
@@ -82,8 +89,8 @@ export const createBlog = async (c: Context) => {
 
 const updateBlogSchema = z.object({
   id: z.string(),
-  title: z.string().min(3).max(255),
-  content: z.string().min(3),
+  title: z.string().min(3, { message: "Title must be at least 3 characters long" }).max(100, { message: "Title must be at most 100 characters long" }),
+  content: z.string().min(1, { message: "Content is required" }),
   published: z.boolean(),
 });
 
