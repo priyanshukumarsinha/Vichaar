@@ -1,5 +1,3 @@
-import axios from "axios";
-import { BACKEND_URL } from "../../../constant";
 import BlogAuthor from "./BlogAuthor";
 import BlogContainer from "./BlogContainer";
 import BlogIntro from "./BlogIntro";
@@ -10,33 +8,25 @@ import Header from "@editorjs/header";
 import Paragraph from "@editorjs/paragraph";
 import { useEffect, useRef, useState, useCallback } from "react";
 
-interface Blog {
-  title: string;
-  subHeading: string;
-  authorName: string;
-  publishDate: string;
-  readTime: string;
-  likeCount: string;
-  content: string;
-}
+import { BlogWithContent } from "../../../api/types";
+import { getBlogById } from "../../../api/stub";
 
 const BlogSection = ({ id }: { id: string }) => {
   const editorRef = useRef<EditorJS | null>(null);
   const [loading, setLoading] = useState(true);
-  const [blog, setBlog] = useState<Blog | null>(null);
-  const [blogContent, setBlogContent] = useState<any>(null);
+  const [blog, setBlog] = useState<BlogWithContent | null>(null);
 
   const tags = ["Terms and Conditions", "Privacy", "Policy"];
 
   useEffect(() => {
-    if (!editorRef.current && blogContent) {
+    if (!editorRef.current && blog?.content) {
       editorRef.current = new EditorJS({
         holder: "editorjs",
         tools: {
           header: Header,
           paragraph: Paragraph,
         },
-        data: blogContent, // ✅ Load content from backend
+        data: blog?.content, // ✅ Load content from backend
         readOnly: true, // ✅ Prevent editing
       });
     }
@@ -51,26 +41,21 @@ const BlogSection = ({ id }: { id: string }) => {
         console.error("Error destroying EditorJS:", error);
       }
     };
-  }, [blogContent]); // ✅ Only runs when `blogContent` changes
+  }, [blog?.content]); // ✅ Only runs when `blogContent` changes
 
-  const getBlogById = useCallback(async () => {
+  const fetchBlogById = useCallback(async (id: string) => {
     try {
-      const response = await axios.get(`${BACKEND_URL}/blog/b/${id}`);
-      const blogData = response.data.data.blog;
-
-      setBlog(blogData);
-      const content = JSON.parse(blogData.content);
-      setBlogContent({ ...content, blocks: content.blocks.slice(1) });
-    } catch (error) {
-      console.error("Error fetching blog:", error);
-    } finally {
+      const fetchedBlog = await getBlogById(id);
+      setBlog(fetchedBlog);
+    }
+        finally {
       setLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
-    getBlogById();
-  }, [getBlogById]);
+    fetchBlogById(id);
+  }, [fetchBlogById]);
 
   return (
     <BlogContainer>
@@ -83,8 +68,8 @@ const BlogSection = ({ id }: { id: string }) => {
           src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
           author={blog?.authorName || ""}
           publishDate={blog?.publishDate || ""}
-          readTime={blog?.readTime || ""}
-          likeCount={blog?.likeCount || ""}
+          readTime={blog?.readTime || 0}
+          likeCount={blog?.likesCount || 0}
           isBookMarked={false}
         />
       )}
@@ -102,7 +87,7 @@ const BlogSection = ({ id }: { id: string }) => {
           </div>
 
           <ReactionFragement
-            likeCount="10"
+            likeCount={blog?.likesCount || 0}
             isBookMarked={false}
             className="border-none"
           />
@@ -111,7 +96,7 @@ const BlogSection = ({ id }: { id: string }) => {
             src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
             author={blog?.authorName || ""}
             publishDate={blog?.publishDate || ""}
-            readTime={blog?.readTime || ""}
+            readTime={blog?.readTime || 0}
           />
         </>
       )}

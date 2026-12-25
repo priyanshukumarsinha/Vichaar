@@ -11,7 +11,7 @@ const BlogAuthor = ({
   src: string;
   author: string;
   publishDate: string;
-  readTime: string;
+  readTime: number;
 }) => {
   const date = new Date(publishDate).toDateString();
   return (

@@ -1,17 +1,9 @@
 import { useEffect, useState } from "react";
 import { getAllBlogs } from "../api/index";
+import { Blog } from "../api/types";
 
-interface Blog {
-  id: string;
-  authorName: string;
-  authorImg: string;
-  title: string;
-  isBookMarked: boolean;
-  likeCount: string;
-  publishDate: string;
-  readTime: string;
-  subHeading: string;
-}
+
+
 
 const useFetchBlogs = () => {
   const [blogData, setBlogData] = useState<Blog[]>([]);
