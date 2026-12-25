@@ -10,7 +10,7 @@ const signupInput = z.object({
 type SignupType = z.infer<typeof signupInput>;
 
 const signinInput = z.object({
-  email: z.string().email(),
+  identifier: z.string().min(3, { message: "Enter a valid email or username"}),
   password: z
     .string()
     .min(6, { message: "Password should be atleast 6 characters" }),

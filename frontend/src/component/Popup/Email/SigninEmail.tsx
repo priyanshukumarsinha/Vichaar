@@ -13,6 +13,7 @@ import GoBackMessage from "./GoBackMessage";
 import { useIsAuthStore } from "../../../store/isAuthState";
 import axios from "axios";
 import { BACKEND_URL } from "../../../constant";
+import { signinInput } from "vichaar-common";
 
 interface SigninEmailProps {
   closePopup: () => void;
@@ -25,7 +26,7 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
   const [error, setError] = useState(false);
   const navigate = useNavigate();
   const setisAuth = useIsAuthStore((state) => state.setIsAuth);
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -50,8 +51,16 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
 
       console.log("Signing in...");
 
+      const validatedData = signinInput.safeParse({ identifier, password });
+
+      if (!validatedData.success) {
+        const errorList = validatedData.error;
+        // we always show the first error first
+        throw new Error(errorList.issues[0].message || "Invalid input data");
+      }
+
       const { data } = await axios.post(`${BACKEND_URL}/user/signin`, {
-        email,
+        email: identifier,
         password,
       });
 
@@ -102,8 +111,8 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
             <PopupInput
               label="Your email"
               type="email"
-              value={email}
-              changeValue={setEmail}
+              value={identifier}
+              changeValue={setIdentifier}
             />
             <PopupInput
               label="Your password"
