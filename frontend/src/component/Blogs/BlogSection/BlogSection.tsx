@@ -19,6 +19,9 @@ const BlogSection = ({ id }: { id: string }) => {
   const tags = ["Terms and Conditions", "Privacy", "Policy"];
 
   useEffect(() => {
+    // if the first block's type is a header, slice it off
+    const blocks = blog?.content?.blocks || [];
+
     if (!editorRef.current && blog?.content) {
       editorRef.current = new EditorJS({
         holder: "editorjs",
@@ -26,7 +29,10 @@ const BlogSection = ({ id }: { id: string }) => {
           header: Header,
           paragraph: Paragraph,
         },
-        data: blog?.content, // ✅ Load content from backend
+        data: {
+          ...blog.content,
+          blocks: blocks[0]?.type === "header" ? blocks.slice(1) : blocks,
+        },
         readOnly: true, // ✅ Prevent editing
       });
     }
@@ -48,7 +54,7 @@ const BlogSection = ({ id }: { id: string }) => {
       const fetchedBlog = await getBlogById(id);
       setBlog(fetchedBlog);
     }
-        finally {
+    finally {
       setLoading(false);
     }
   }, [id]);
