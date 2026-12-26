@@ -4,10 +4,9 @@ import PopupClose from "../Popup/components/PopupClose";
 import WritePopupContainer from "./WritePopupContainer";
 import { RxCross1 } from "react-icons/rx";
 import { useIsAuthStore } from "../../store/isAuthState";
-import { BACKEND_URL } from "../../constant";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { createPostInput } from "vichaar-common";
+import { publishBlog } from "../../api/index";
 
 const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
   const user = useIsAuthStore((state) => (state.user))
@@ -39,30 +38,13 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
       return;
     }
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
+    try {
+      await publishBlog(validatedData.data);
+      navigation(`/me`);
+    } catch (error) {
+      setError(true);
+      setErrorMessage("Failed to publish the blog. Please try again.");
     }
-
-    console.log("Blog Making in progress ...")
-    // send this data to backend to store in DB
-
-    const response = await axios.post(`${BACKEND_URL}/blog/create`, validatedData.data, config);
-    console.log(response);
-
-    if (response.data.status === "error") {
-      console.log("Error in creating blog");
-    }
-    else {
-      console.log("Blog created successfully");
-      localStorage.removeItem("blog");
-      localStorage.removeItem("heading");
-      localStorage.removeItem("subHeading");
-      navigation("/me")
-    }
-
     setShowPreview(false);
 
   }

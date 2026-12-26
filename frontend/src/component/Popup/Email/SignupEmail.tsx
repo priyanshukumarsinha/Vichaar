@@ -10,8 +10,6 @@ import PopupInput from "./PopupInput";
 import GoBackMessage from "./GoBackMessage";
 import ErrorMessage from "./ErrorMessage";
 import { useIsAuthStore } from "../../../store/isAuthState";
-import axios from "axios";
-import { BACKEND_URL } from "../../../constant";
 
 import {signupInput} from "vichaar-common";
 import { signUpUser } from "../../../api";
@@ -62,7 +60,7 @@ const SignupEmail = ({ closePopup, goBack }: SignupEmailProps) => {
         throw new Error(errorList.issues[0].message || "Invalid input data");
       }
 
-      await signUpUser(validatedData.data.email, validatedData.data.name, validatedData.data.password);
+      await signUpUser(validatedData.data);
       handleSuccess();
     } catch (error: any) {
       const errorMessage =

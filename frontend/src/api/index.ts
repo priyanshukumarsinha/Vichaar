@@ -2,13 +2,15 @@ import {
     getAllBlogs as getAllRealBlogs,
     getBlogById as getBlogByIdReal,
     signInUser as signInUserReal,
-    signUpUser as signUpUserReal
+    signUpUser as signUpUserReal,
+    publishBlog as publishBlogReal
 } from "./real";
 import { 
     getAllBlogs as getAllStubBlogs,
     getBlogById as getBlogByIdStub,
     signInUser as signInUserStub,
-    signUpUser as signUpUserStub
+    signUpUser as signUpUserStub,
+    publishBlog as publishBlogStub
 } from "./stub";
 
 
@@ -18,3 +20,4 @@ export const getAllBlogs = useStub ? getAllStubBlogs : getAllRealBlogs;
 export const getBlogById = useStub ? getBlogByIdStub : getBlogByIdReal;
 export const signInUser = useStub ? signInUserStub : signInUserReal;
 export const signUpUser = useStub ? signUpUserStub : signUpUserReal;
+export const publishBlog = useStub ? publishBlogStub : publishBlogReal;
