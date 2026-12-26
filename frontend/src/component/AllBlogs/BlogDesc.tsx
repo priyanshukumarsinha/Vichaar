@@ -22,7 +22,7 @@ const BlogDesc = ({
   const date = new Date(publishDate)
   return (
     <div className="w-full border-b-1 border-gray-100 py-10 ">
-      <AuthorIntro name={authorName} authorImg={image} />
+      <AuthorIntro name={authorName} authorImg={null} />
       <div className="flex justify-between ">
         <div className="w-[70%] ">
           <AllBlogsHeading>{title}</AllBlogsHeading>
