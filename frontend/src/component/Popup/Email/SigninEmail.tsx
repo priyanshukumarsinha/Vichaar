@@ -11,8 +11,8 @@ import ErrorMessage from "./ErrorMessage";
 import PopupInput from "./PopupInput";
 import GoBackMessage from "./GoBackMessage";
 import { useIsAuthStore } from "../../../store/isAuthState";
-import axios from "axios";
-import { BACKEND_URL } from "../../../constant";
+import { signinInput } from "vichaar-common";
+import { signInUser } from "../../../api/index";
 
 interface SigninEmailProps {
   closePopup: () => void;
@@ -25,7 +25,7 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
   const [error, setError] = useState(false);
   const navigate = useNavigate();
   const setisAuth = useIsAuthStore((state) => state.setIsAuth);
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -50,18 +50,16 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
 
       console.log("Signing in...");
 
-      const { data } = await axios.post(`${BACKEND_URL}/user/signin`, {
-        email,
-        password,
-      });
+      const validatedData = signinInput.safeParse({ identifier, password });
 
-      if (data.status !== "success")
-        throw new Error(data.message || "Sign-in failed");
+      if (!validatedData.success) {
+        const errorList = validatedData.error;
+        // we always show the first error first
+        throw new Error(errorList.issues[0].message || "Invalid input data");
+      }
 
-      const { token, user } = data.data;
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-
+      await signInUser(validatedData.data.identifier, validatedData.data.password);
+      
       console.log("Sign-in successful");
       handleSuccess();
     } catch (error: any) {
@@ -102,8 +100,8 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
             <PopupInput
               label="Your email"
               type="email"
-              value={email}
-              changeValue={setEmail}
+              value={identifier}
+              changeValue={setIdentifier}
             />
             <PopupInput
               label="Your password"

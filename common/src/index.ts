@@ -1,15 +1,16 @@
 import { z } from "zod";
 
 const signupInput = z.object({
-  email: z.string().email(),
-  name: z.string().optional(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  name: z.string().min(3, { message: "Name should be atleast 3 characters" }).optional(),
+  password: z.string().min(6, { message: "Password should be atleast 6 characters" }),
+  username: z.string().min(3, { message: "Username should be atleast 3 characters" }),
 });
 
 type SignupType = z.infer<typeof signupInput>;
 
 const signinInput = z.object({
-  email: z.string().email(),
+  identifier: z.string().min(3, { message: "Enter a valid email or username"}),
   password: z
     .string()
     .min(6, { message: "Password should be atleast 6 characters" }),
@@ -18,9 +19,11 @@ const signinInput = z.object({
 type SigninType = z.infer<typeof signinInput>;
 
 const createPostInput = z.object({
-  title: z.string().min(3).max(100),
-  content: z.string().min(10),
-  published: z.boolean().default(false),
+  title: z.string().min(3, { message: "Title must be at least 3 characters long" }).max(100, { message: "Title must be at most 100 characters long" }),
+  content: z.string().min(1, { message: "Content is required" }),
+  published: z.boolean().optional(),
+  image: z.string().url("The cover image must be a valid URL").optional(),
+  subHeading: z.string().max(200, { message: "Sub-heading must be at most 200 characters long" }).optional()
 });
 
 type CreatePostType = z.infer<typeof createPostInput>;
@@ -36,11 +39,14 @@ type UpdatePostType = z.infer<typeof updatePostInput>;
 
 export {
   signupInput,
-  SignupType,
   signinInput,
-  SigninType,
   createPostInput,
-  CreatePostType,
   updatePostInput,
-  UpdatePostType,
 };
+
+export type {
+  SignupType,
+  SigninType,
+  CreatePostType,
+  UpdatePostType
+}

@@ -9,8 +9,8 @@ interface Blog {
   src: string;
   author: string;
   publishDate: string;
-  readTime: string;
-  likeCount: string;
+  readTime: number;
+  likeCount: number;
   isBookMarked?: boolean;
 }
 

@@ -4,58 +4,56 @@ import PopupClose from "../Popup/components/PopupClose";
 import WritePopupContainer from "./WritePopupContainer";
 import { RxCross1 } from "react-icons/rx";
 import { useIsAuthStore } from "../../store/isAuthState";
-import { BACKEND_URL } from "../../constant";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { createPostInput } from "vichaar-common";
+import { publishBlog } from "../../api/index";
 
 const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
   const user = useIsAuthStore((state) => (state.user))
   const [heading, setHeading] = useState(localStorage.getItem("heading") || "");
   const [subHeading, setSubHeading] = useState(localStorage.getItem("subHeading") || "");
   const [tags, setTags] = useState<string[]>([]);
-  // const [loading, setLoading] = useState(false);
-  const navigation =useNavigate()
+  const [error, setError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const publish = async() => {
+  // const [loading, setLoading] = useState(false);
+  const navigation = useNavigate()
+
+  const publish = async () => {
     // setLoading(true);
-    const blogData = JSON.parse(localStorage.getItem("blog") || "");
+    const blogData = JSON.parse(localStorage.getItem("blog") || "{}");
     console.log(blogData)
 
-    const data = {
+    const validatedData = createPostInput.safeParse({
       title: heading,
       subHeading,
       content: JSON.stringify(blogData),
-      published: true,
+      published: true
+    });
+
+    if (!validatedData.success) {
+      setError(true);
+      // we always show the first error first
+      setErrorMessage(validatedData.error.issues[0].message);
+      return;
     }
 
-    const config = {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
+    try {
+      await publishBlog(validatedData.data);
+      setShowPreview(false);
+      navigation(`/me`);
+    } catch (error) {
+      setError(true);
+      setErrorMessage("Failed to publish the blog. Please try again.");
     }
-
-    console.log("Blog Making in progress ...")
-    // send this data to backend to store in DB
-
-    const response = await axios.post(`${BACKEND_URL}/blog/create`, data, config);
-    console.log(response);
-
-    if(response.data.status === "error"){
-      console.log("Error in creating blog");
-    }
-    else{
-      console.log("Blog created successfully");
-      localStorage.removeItem("blog");
-      localStorage.removeItem("heading");
-      localStorage.removeItem("subHeading");
-      navigation("/me")
-    }
-
-    setShowPreview(false);
 
   }
-
+  
+  const onValueChange = ({e, setter}: {e: React.ChangeEvent<HTMLInputElement>, setter: Function}) => {
+    setError(false);
+    setErrorMessage("");
+    setter(e.target.value);
+  }
 
   return (
     <WritePopupContainer>
@@ -81,14 +79,14 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
               type="text"
               placeholder="Write a Preview Title ..."
               value={heading}
-              onChange={(e)=>setHeading(e.target.value)}
+              onChange={(e) => onValueChange({ e, setter: setHeading })}
               className="border-b-1 border-gray-300 py-1 my-2 w-full font-bold outline-none"
             />
             <input
               type="text"
               placeholder="Write a preview subtitle ..."
               value={subHeading}
-              onChange={(e)=>setSubHeading(e.target.value)}
+              onChange={(e) => onValueChange({ e, setter: setSubHeading })}
               className="border-b-1 border-gray-300 py-1 my-2 w-full text-xs outline-none opacity-60 font-medium"
             />
             <p className="opacity-50 text-xs leading-5 font-medium my-3">
@@ -138,12 +136,16 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
               className=" py-2 text-xs outline-none"
             />
           </div>
-          <BlogNavButton
-            className="bg-green-600 text-white text-xs opacity-80"
-            onClick={publish}
-          >
-            Publish Now
-          </BlogNavButton>
+
+          <div className="flex flex-col gap-3 items-start">
+            {error && <p className="text-red-500 text-xs">{errorMessage}</p>}
+            <BlogNavButton
+              className={error ? "bg-red-500 text-white text-xs opacity-80" : "bg-green-600 text-white text-xs opacity-80"}
+              onClick={publish}
+            >
+              Publish Now
+            </BlogNavButton>
+          </div>
         </div>
       </div>
     </WritePopupContainer>

@@ -6,7 +6,7 @@ const ReactionFragement = ({
   isBookMarked,
   className
 }: {
-  likeCount: string;
+  likeCount: number;
   isBookMarked: boolean;
   className?:string
 }) => {

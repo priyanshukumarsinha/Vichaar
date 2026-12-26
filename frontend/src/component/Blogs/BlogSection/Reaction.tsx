@@ -1,7 +1,7 @@
 import Like from "./Like";
 import { IoChatbubbleOutline } from "react-icons/io5";
 
-const Reaction = ({likeCount}: {likeCount: String}) => {
+const Reaction = ({likeCount}: {likeCount: number}) => {
   return (
     <div className="flex gap-5 items-center">
       <Like likeCount = {likeCount}/>

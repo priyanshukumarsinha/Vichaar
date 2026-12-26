@@ -1,7 +1,7 @@
 interface AuthorIntroProps {
   src?: string;
   name: string;
-  authorImg?: string;
+  authorImg?: string | null;
 }
 
 const AuthorIntro = ({ src, name, authorImg }: AuthorIntroProps) => {

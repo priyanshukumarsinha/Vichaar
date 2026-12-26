@@ -1,0 +1,14 @@
+{
+    "id": "f7dcd24c-2a1b-4c4c-b091-9e5e9fee26c8",
+    "title": "Hi this is a stub test",
+    "subHeading": "Hi this is a test to get data from the backe",
+    "content": "{\"time\":1798311115836,\"blocks\":[{\"id\":\"yBHxHbRmpc\",\"type\":\"header\",\"data\":{\"text\":\"Hi this is a stub test\",\"level\":1}},{\"id\":\"DOG79ocWX5\",\"type\":\"paragraph\",\"data\":{\"text\":\"Hi this is a test to get data from the backend\"}}],\"version\":\"2.31.0-rc.7\"}",
+    "published": true,
+    "authorId": "7bd9c708-e28d-4476-a0ca-8ac678846647",
+    "authorName": "Claude",
+    "publishDate": "2026-12-26T18:51:57.275Z",
+    "readTime": 2,
+    "likesCount": 0,
+    "comentCount": 0,
+    "image": null
+}

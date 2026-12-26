@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CiHeart } from "react-icons/ci";
 import { VscHeartFilled } from "react-icons/vsc";
 
-const Like = ({ likeCount }: { likeCount: String }) => {
+const Like = ({ likeCount }: { likeCount: number }) => {
   const [isLiked, setIsLiked] = useState(false);
   return (
     <div className="flex gap-1 items-center cursor-pointer">

@@ -120,10 +120,10 @@ const Editor = () => {
       );
       if (firstParagraph) {
         const text = firstParagraph.data.text;
-        const subHeading = text
-          .split(" ")
-          .slice(0, 15)
-          .join(" ") + " ... ";
+        const doc = new DOMParser().parseFromString(text, "text/html");
+        const plainText = doc.body.textContent || "";
+        const subHeading = plainText.length > 200 ? plainText.slice(0, 196) + " ..." : plainText;
+        
         localStorage.setItem("subHeading", subHeading);
       }
     }
