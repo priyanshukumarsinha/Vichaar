@@ -14,7 +14,6 @@ const BlogList = ({ blogs }: BlogListProps) => {
           <BlogDesc
             blog={blog}
             isBookMarked={false}
-            blogImg={""}
           />
         </Link>
       ))}
