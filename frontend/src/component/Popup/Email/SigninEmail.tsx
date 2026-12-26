@@ -11,9 +11,8 @@ import ErrorMessage from "./ErrorMessage";
 import PopupInput from "./PopupInput";
 import GoBackMessage from "./GoBackMessage";
 import { useIsAuthStore } from "../../../store/isAuthState";
-import axios from "axios";
-import { BACKEND_URL } from "../../../constant";
 import { signinInput } from "vichaar-common";
+import { signInUser } from "../../../api/index";
 
 interface SigninEmailProps {
   closePopup: () => void;
@@ -59,18 +58,8 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
         throw new Error(errorList.issues[0].message || "Invalid input data");
       }
 
-      const { data } = await axios.post(`${BACKEND_URL}/user/signin`, {
-        email: identifier,
-        password,
-      });
-
-      if (data.status !== "success")
-        throw new Error(data.message || "Sign-in failed");
-
-      const { token, user } = data.data;
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-
+      await signInUser(validatedData.data.identifier, validatedData.data.password);
+      
       console.log("Sign-in successful");
       handleSuccess();
     } catch (error: any) {

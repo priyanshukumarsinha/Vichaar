@@ -1,4 +1,5 @@
 import stubBlogs from "../data/stubBlogs.json";
+import stubUser from "../data/stubUser.json";
 
 export const getAllBlogs = async () => {
     return stubBlogs;
@@ -10,4 +11,12 @@ export const getBlogById = async (id: string) => {
         throw new Error("Blog not found");
     }
     return { ...blog, content: JSON.parse(blog.content) };
+};
+
+export const signInUser = async (_identifier: string, _password: string) => {
+
+    localStorage.setItem("token", stubUser.token);
+    localStorage.setItem("user", JSON.stringify(stubUser.user));
+
+    return stubUser;
 };

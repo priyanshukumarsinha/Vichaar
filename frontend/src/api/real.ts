@@ -23,3 +23,19 @@ export const getBlogById = async (id: string) => {
         throw error;
     }
 }
+
+export const signInUser = async (identifier: string, password: string) => {
+    const { data } = await axios.post(`${BACKEND_URL}/user/signin`, {
+        email: identifier,
+        password,
+      });
+
+      if (data.status !== "success")
+        throw new Error(data.message || "Sign-in failed");
+
+      const { token, user } = data.data;
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      return {token, user};
+};
