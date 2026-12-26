@@ -1,37 +1,29 @@
+import { BlogDescProps } from "../../api/types";
 import OtherOptions from "../Blogs/BlogSection/OtherOptions";
 import Reaction from "../Blogs/BlogSection/Reaction";
 import AllBlogsHeading from "./AllBlogsHeading";
 import AllBlogsSubHeading from "./AllBlogsSubHeading";
 import AuthorIntro from "./AuthorIntro";
 
-interface BlogDescProps {
-  authorName: string;
-  authorImg?: string;
-  title: string;
-  subHeading: string;
-  blogImg?: string;
-  publishDate: string;
-  readTime: string;
-  likeCount?: string;
-  isBookMarked?: boolean;
-}
-
 const BlogDesc = ({
-  authorName,
-  authorImg,
-  title,
-  subHeading,
-  blogImg,
-  publishDate,
-  readTime,
-  likeCount,
+  blog,
   isBookMarked,
+  blogImg
 }: BlogDescProps) => {
+  const {
+    authorName,
+    image,
+    title,
+    likesCount,
+    publishDate,
+    readTime,
+    subHeading
+  } = blog;
   console.log(authorName)
   const date = new Date(publishDate)
   return (
     <div className="w-full border-b-1 border-gray-100 py-10 ">
-      <AuthorIntro name={authorName} authorImg={authorImg} />
+      <AuthorIntro name={authorName} authorImg={image} />
       <div className="flex justify-between ">
         <div className="w-[70%] ">
           <AllBlogsHeading>{title}</AllBlogsHeading>
@@ -52,7 +44,7 @@ const BlogDesc = ({
               {date.toDateString()} · {readTime} min read
             </p>
           </div>
-          <Reaction likeCount={likeCount || "0"} />
+          <Reaction likeCount={likesCount || 0} />
         </div>
         <OtherOptions isBookMarked={isBookMarked ?? false} />
       </div>

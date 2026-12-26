@@ -13,6 +13,12 @@ export interface Blog {
   image: string | null;
 }
 
+export type BlogDescProps = {
+  blog: Pick<Blog, "id" | "authorName" | "image" | "title" | "subHeading" | "publishDate" | "readTime" | "likesCount">;
+  isBookMarked?: boolean;
+  blogImg?: string;
+}
+
 import type {OutputData} from "@editorjs/editorjs";
 
 export type BlogWithContent = Omit<Blog, "content"> & { content : OutputData };

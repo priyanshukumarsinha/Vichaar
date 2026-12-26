@@ -15,19 +15,8 @@ import ChangePasswordModal from "./ChangePasswordModal";
 import { useIsAuthStore } from "../../store/isAuthState";
 import { useRef } from "react";
 import NotFound from "../NotFound";
+import { Blog } from "../../api/types";
 
-interface Blog {
-  id: string;
-  authorName: string;
-  authorImg: string;
-  blogImg: string;
-  title: string;
-  isBookMarked: boolean;
-  likeCount: string;
-  publishDate: string;
-  readTime: string;
-  subHeading: string;
-}
 
 const Profile = () => {
   const location = useLocation();
@@ -123,15 +112,9 @@ const Profile = () => {
                   blogData.map((blog) => (
                     <Link to={`/blog/${blog.id}`} key={blog.id}>
                       <BlogDesc
-                        authorName={blog.authorName}
-                        authorImg={blog.authorImg}
-                        blogImg={blog.blogImg}
-                        title={blog.title}
-                        isBookMarked={blog.isBookMarked}
-                        likeCount={blog.likeCount}
-                        publishDate={blog.publishDate}
-                        readTime={blog.readTime}
-                        subHeading={blog.subHeading}
+                        blog = {blog}
+                        isBookMarked={false}
+                        blogImg={""}
                       />
                     </Link>
                   ))
