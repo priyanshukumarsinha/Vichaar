@@ -10,7 +10,7 @@ export const authMiddleware = async (c: Context, next: Function) => {
   }
 
   const token = jwt.split(" ")[1];
-  const payload = await verify(token, c.env.JWT_SECRET);
+  const payload = await verify(token, c.env.JWT_SECRET, "HS256");
 
   if (!payload) {
     return jsonResponse(c, 400, "error", "Unauthorized");
