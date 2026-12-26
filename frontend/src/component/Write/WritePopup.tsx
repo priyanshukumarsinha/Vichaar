@@ -40,12 +40,12 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
 
     try {
       await publishBlog(validatedData.data);
+      setShowPreview(false);
       navigation(`/me`);
     } catch (error) {
       setError(true);
       setErrorMessage("Failed to publish the blog. Please try again.");
     }
-    setShowPreview(false);
 
   }
   

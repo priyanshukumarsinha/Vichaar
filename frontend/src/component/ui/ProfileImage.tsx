@@ -2,7 +2,6 @@ import { useIsAuthStore } from "../../store/isAuthState";
 
 const ProfileImage = ({src, className}: {src?: string, className?: string}) => {
     const user = useIsAuthStore(state => state.user);
-    console.log("ProfileImage user:", user);
     return (
         <>
         {
