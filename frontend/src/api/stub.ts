@@ -20,3 +20,11 @@ export const signInUser = async (_identifier: string, _password: string) => {
 
     return stubUser;
 };
+
+export const signUpUser = async (_email: string, _name: string, _password: string) => {
+
+    localStorage.setItem("token", stubUser.token);
+    localStorage.setItem("user", JSON.stringify(stubUser.user));
+
+    return stubUser;
+};

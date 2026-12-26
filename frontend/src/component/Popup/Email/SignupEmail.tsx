@@ -14,6 +14,7 @@ import axios from "axios";
 import { BACKEND_URL } from "../../../constant";
 
 import {signupInput} from "vichaar-common";
+import { signUpUser } from "../../../api";
 
 interface SignupEmailProps {
   closePopup: () => void;
@@ -61,21 +62,7 @@ const SignupEmail = ({ closePopup, goBack }: SignupEmailProps) => {
         throw new Error(errorList.issues[0].message || "Invalid input data");
       }
 
-      const { data } = await axios.post(`${BACKEND_URL}/user/signup`, {
-        email,
-        username: name,
-        name,
-        password,
-      });
-
-      if (data.status !== "success")
-        throw new Error(data.message || "Signup failed");
-
-      const { token, user } = data.data;
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-
-      console.log("Signup successful");
+      await signUpUser(validatedData.data.email, validatedData.data.name, validatedData.data.password);
       handleSuccess();
     } catch (error: any) {
       const errorMessage =

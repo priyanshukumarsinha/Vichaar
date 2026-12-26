@@ -39,3 +39,21 @@ export const signInUser = async (identifier: string, password: string) => {
 
       return {token, user};
 };
+
+export const signUpUser = async (email: string, name: string, password: string) => {
+    const { data } = await axios.post(`${BACKEND_URL}/user/signup`, {
+        email,
+        username: name,
+        name,
+        password,
+      });
+
+      if (data.status !== "success")
+        throw new Error(data.message || "Signup failed");
+
+      const { token, user } = data.data;
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      return {token, user};
+};
