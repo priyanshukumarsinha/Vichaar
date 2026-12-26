@@ -8,7 +8,6 @@ import AuthorIntro from "./AuthorIntro";
 const BlogDesc = ({
   blog,
   isBookMarked,
-  blogImg
 }: BlogDescProps) => {
   const {
     authorName,
@@ -29,13 +28,17 @@ const BlogDesc = ({
           <AllBlogsHeading>{title}</AllBlogsHeading>
           <AllBlogsSubHeading>{subHeading}</AllBlogsSubHeading>
         </div>
-        <div className={`w-[27%] h-full py-4`}>
-          <img
-            src={blogImg}
-            alt="blog"
-            className="w-full h-full object-cover max-h-[120px]"
-          />
-        </div>
+        {
+          image && (
+            <div className={`w-[27%] h-full py-4`}>
+              <img
+                src={image}
+                alt="blog"
+                className="w-full h-full object-cover max-h-[120px]"
+              />
+            </div>
+          )
+        }
       </div>
       <div className="flex gap-4 items-center justify-between w-[70%] pr-4 mt-2">
         <div className="flex gap-4 items-center">

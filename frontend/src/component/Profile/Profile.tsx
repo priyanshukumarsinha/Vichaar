@@ -114,7 +114,6 @@ const Profile = () => {
                       <BlogDesc
                         blog = {blog}
                         isBookMarked={false}
-                        blogImg={""}
                       />
                     </Link>
                   ))

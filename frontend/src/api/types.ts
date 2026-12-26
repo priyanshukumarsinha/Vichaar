@@ -16,7 +16,6 @@ export interface Blog {
 export type BlogDescProps = {
   blog: Pick<Blog, "id" | "authorName" | "image" | "title" | "subHeading" | "publishDate" | "readTime" | "likesCount">;
   isBookMarked?: boolean;
-  blogImg?: string;
 }
 
 import type {OutputData} from "@editorjs/editorjs";

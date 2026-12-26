@@ -9,7 +9,7 @@ import Paragraph from "@editorjs/paragraph";
 import { useEffect, useRef, useState, useCallback } from "react";
 
 import { BlogWithContent } from "../../../api/types";
-import { getBlogById } from "../../../api/stub";
+import { getBlogById } from "../../../api/index";
 
 const BlogSection = ({ id }: { id: string }) => {
   const editorRef = useRef<EditorJS | null>(null);
