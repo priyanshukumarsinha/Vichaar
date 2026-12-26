@@ -23,7 +23,7 @@ const createPostInput = z.object({
   content: z.string().min(1, { message: "Content is required" }),
   published: z.boolean().optional(),
   image: z.string().url("The cover image must be a valid URL").optional(),
-  subHeading: z.string().min(3, { message: "Sub-heading must be at least 3 characters long" }).max(200, { message: "Sub-heading must be at most 200 characters long" }).optional()
+  subHeading: z.string().max(200, { message: "Sub-heading must be at most 200 characters long" }).optional()
 });
 
 type CreatePostType = z.infer<typeof createPostInput>;
