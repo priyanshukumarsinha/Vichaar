@@ -16,6 +16,7 @@ import { useIsAuthStore } from "../../store/isAuthState";
 import { useRef } from "react";
 import NotFound from "../NotFound";
 import { Blog } from "../../api/types";
+import { fetchUserData, getUserBlogs } from "../../api/index";
 
 
 const Profile = () => {
@@ -45,14 +46,17 @@ const Profile = () => {
     setUser(userStore);
   }, [showEmail, showUsername, showChangePassword, showProfileChange]);
 
+  const getUserIdFromPath = () => {
+    const pathSegments = location.pathname.split("/");
+    return pathSegments[2] || "me";
+  };
+
   useEffect(() => {
     setError("");
-    if (!isSelf) {
-      const username = location.pathname.split("/")[2] || "me";
-      axios
-        .post(`${BACKEND_URL}/user/u/${username}`)
-        .then((res) => {
-          const fetchedUser = res.data.data.user;
+    const getUserData = async (username: string) => {
+      try {
+        const fetchedUser = await fetchUserData(username);
+        if (fetchedUser) {
           setUser(fetchedUser);
 
           // Set isAdmin only once
@@ -60,12 +64,20 @@ const Profile = () => {
             setIsAdmin(fetchedUser.id === currentUserId);
             isAdminSet.current = true; // Lock further updates
           }
-        })
-        .catch((error) => {
-          console.log(error);
+        } else {
           setError("User not found");
-        })
-        .finally(() => setLoading(false));
+        }
+      } catch (error) {
+        console.log(error);
+        setError("User not found");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (!isSelf) {
+      const username = getUserIdFromPath();
+      getUserData(username);
     } else {
       setLoading(false);
     }
@@ -73,15 +85,23 @@ const Profile = () => {
 
   useEffect(() => {
     setError("");
-    if (user?.username) {
-      setLoading(true);
-      axios
-        .get(`${BACKEND_URL}/blog/u/${user.username}`)
-        .then((res) => setBlogData(res.data.data.blogs))
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
-  }, [user]);
+    const fetchBlogs = async () => {
+      if (user?.username) {
+        setLoading(true);
+        try {
+          const blogs = await getUserBlogs(user.username);
+          setBlogData(blogs);
+        } catch (error) {
+          console.error(error);
+          setError("Failed to fetch user blogs");
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchBlogs();
+  }, [user?.username]);
 
   if (error) {
     return <NotFound message={error} />;

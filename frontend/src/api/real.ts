@@ -29,16 +29,16 @@ export const signInUser = async (identifier: string, password: string) => {
     const { data } = await axios.post(`${BACKEND_URL}/user/signin`, {
         email: identifier,
         password,
-      });
+    });
 
-      if (data.status !== "success")
+    if (data.status !== "success")
         throw new Error(data.message || "Sign-in failed");
 
-      const { token, user } = data.data;
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
+    const { token, user } = data.data;
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(user));
 
-      return {token, user};
+    return { token, user };
 };
 
 export const signUpUser = async (userData: SignupType) => {
@@ -47,16 +47,16 @@ export const signUpUser = async (userData: SignupType) => {
         username: userData.name,
         name: userData.name,
         password: userData.password,
-      });
+    });
 
-      if (data.status !== "success")
+    if (data.status !== "success")
         throw new Error(data.message || "Signup failed");
 
-      const { token, user } = data.data;
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
+    const { token, user } = data.data;
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(user));
 
-      return {token, user};
+    return { token, user };
 };
 
 export const publishBlog = async (data: CreatePostType) => {
@@ -83,7 +83,7 @@ export const publishBlog = async (data: CreatePostType) => {
             throw new Error(response.data.message || "Blog creation failed");
         }
 
-        else{
+        else {
             console.log("Blog created successfully");
             localStorage.removeItem("blog");
             localStorage.removeItem("heading");
@@ -96,3 +96,58 @@ export const publishBlog = async (data: CreatePostType) => {
         throw error;
     }
 };
+
+export const fetchUserData = async (username: string) => {
+    try {
+        const res = await axios.post(`${BACKEND_URL}/user/u/${username}`);
+        const fetchedUser = res.data.data.user;
+        console.log("Fetched user data:", fetchedUser);
+        return fetchedUser;
+
+    } catch (error) {
+        console.log(error);
+        throw new Error("User not found");
+    }
+};
+
+export const getUserBlogs = async (username: string) => {
+    try {
+        const res = await axios.get(`${BACKEND_URL}/blog/u/${username}`);
+        return res.data.data.blogs;
+    } catch (error) {
+        throw new Error("Failed to fetch user blogs");
+    }
+};
+
+export const changePassword = async (oldPassword: string, newPassword: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      throw new Error("User is not authenticated");
+    }
+
+    try {
+      const response = await axios.put(
+        `${BACKEND_URL}/user/password`,
+        { oldPassword, newPassword },
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.data.status !== "success") {
+        throw new Error(response.data.message || "Password update failed");
+      }
+
+      return response.data;
+    } catch (error: any) {
+      const errorMessage =
+        error?.response?.data?.message ||
+        error.message ||
+        "An unexpected error occurred.";
+      console.error("Error:", errorMessage);
+      throw new Error(errorMessage);
+    }
+  }

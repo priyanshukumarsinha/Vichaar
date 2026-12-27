@@ -45,3 +45,15 @@ export const publishBlog = async (data: CreatePostType) => {
 
     return stubPost;
 };
+
+export const fetchUserData = async (_username: string) => {
+    return stubUser.user;
+};
+
+export const getUserBlogs = async (_username: string) => {
+    return stubUser.user.posts;
+};
+
+export const changePassword = async (_oldPassword: string, _newPassword: string) => {
+    return 'Password changed successfully';
+};

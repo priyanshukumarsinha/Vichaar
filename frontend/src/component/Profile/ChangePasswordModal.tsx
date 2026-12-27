@@ -1,9 +1,8 @@
 import { useState, useCallback } from "react";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import Modal from "./Modal";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
 import ErrorMessage from "../Popup/Email/ErrorMessage";
+import { changePassword } from "../../api/index";
 
 const ChangePasswordModal = ({ fn }: { fn: Function }) => {
   const [loading, setLoading] = useState(false);
@@ -12,39 +11,19 @@ const ChangePasswordModal = ({ fn }: { fn: Function }) => {
   const [newPassword, setNewPassword] = useState("");
   const [error, setError] = useState("");
 
-  const changePassword = useCallback(async () => {
+  const changePasswordHandler = useCallback(async () => {
     setError("");
     setLoading(true);
-
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      const { data } = await axios.put(
-        `${BACKEND_URL}/user/password`,
-        { oldPassword, newPassword },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (data.status !== "success")
-        throw new Error(data.message || "Password update failed");
-
-      console.log("Password Updated Successfully!");
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message ||
-        error.message ||
-        "An unexpected error occurred.";
-      console.error("Error:", errorMessage);
-      setError(errorMessage);
-    } finally {
+    try{
+        await changePassword(oldPassword, newPassword);
+        console.log("Password Updated Successfully!");
+        fn(false);
+    }
+    catch (error: any) {
+      setError(error.message);
+    }
+    finally {
       setLoading(false);
-      fn(false);
     }
   }, [oldPassword, newPassword, fn]);
 
@@ -80,7 +59,7 @@ const ChangePasswordModal = ({ fn }: { fn: Function }) => {
         <BlogNavButton
           className="bg-green-800 text-white"
           disabled={!oldPassword || !newPassword}
-          onClick={changePassword}
+          onClick={changePasswordHandler}
         >
           {loading ? "Changing ..." : "Save"}
         </BlogNavButton>
