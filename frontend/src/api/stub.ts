@@ -68,3 +68,15 @@ export const updateEmail = async (newEmail: string) => {
     localStorage.setItem("user", JSON.stringify(user));
     return user;
 }
+
+export const updateUser = async (user: any) => {
+    localStorage.setItem("user", JSON.stringify(user));
+    return user;
+}
+
+export const updateUsername = async (newUsername: string) => {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    user.username = newUsername;
+    localStorage.setItem("user", JSON.stringify(user));
+    return user;
+}

@@ -177,27 +177,84 @@ export const deleteAccount = async () => {
 
 export const updateEmail = async (email: string) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("User not authenticated");
 
-      const { data } = await axios.put(
-        `${BACKEND_URL}/user/update`,
-        { email },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+        const { data } = await axios.put(
+            `${BACKEND_URL}/user/update`,
+            { email },
+            {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+            }
+        );
 
-      if (data.status !== "success")
-        throw new Error(data.message || "Email update failed");
+        if (data.status !== "success")
+            throw new Error(data.message || "Email update failed");
 
-      const updatedUser = data.data.user;
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      return (updatedUser);
+        const updatedUser = data.data.user;
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        return (updatedUser);
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || error.message);
+        throw new Error(error.response?.data?.message || error.message);
     }
-  };
+};
+
+export const updateUser = async (user: any) => {
+    try {
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("User not authenticated");
+
+        const response = await fetch(`${BACKEND_URL}/user/update`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(user),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Profile update failed");
+        }
+
+        const updatedUser = data.data.user;
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        return (updatedUser);
+
+    } catch (error: any) {
+        throw new Error(error.response?.data?.message || error.message);
+    }
+}
+
+export const updateUsername = async (username: string) => {
+    try {
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("User not authenticated");
+
+        const response = await fetch(`${BACKEND_URL}/user/update`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ username }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Username update failed");
+        }
+
+        const updatedUser = data.data.user;
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        return (updatedUser);
+    } catch (error: any) {
+        throw new Error(error.response?.data?.message || error.message);
+    }
+};

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useIsAuthStore } from "../../store/isAuthState";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import Modal from "./Modal";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
+import { updateUsername } from "../../api";
 
 const UsernameModal = ({ fn }: { fn: Function }) => {
   const user = useIsAuthStore((state) => state.user);
@@ -13,37 +12,20 @@ const UsernameModal = ({ fn }: { fn: Function }) => {
 
   const [error, setError] = useState("");
 
-  const changeUsername = async () => {
+
+  const changeUsernameHandler = async () => {
     try {
       setLoading(true);
       setError(""); // Reset previous errors
 
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      const { data } = await axios.put(
-        `${BACKEND_URL}/user/update`,
-        { username },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (data.status !== "success")
-        throw new Error(data.message || "Username update failed");
-
-      const updatedUser = data.data.user;
-      localStorage.setItem("user", JSON.stringify(updatedUser));
+      const updatedUser = await updateUsername(username);
       setUser(updatedUser);
+      fn(false);
     } catch (error: any) {
       console.error("Error updating username:", error);
       setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
-      fn(false);
     }
   };
 
@@ -74,7 +56,7 @@ const UsernameModal = ({ fn }: { fn: Function }) => {
         <BlogNavButton
           className="bg-green-800 text-white"
           onClick={() => {
-            changeUsername();
+            changeUsernameHandler();
           }}
           disabled={user?.name === username}
         >
