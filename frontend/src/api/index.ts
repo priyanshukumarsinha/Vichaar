@@ -6,7 +6,9 @@ import {
     publishBlog as publishBlogReal,
     fetchUserData as fetchUserDataReal,
     getUserBlogs as getUserBlogsReal,
-    changePassword as changePasswordReal
+    changePassword as changePasswordReal,
+    deleteAccount as deleteAccountReal,
+    updateEmail as updateEmailReal
 } from "./real";
 import { 
     getAllBlogs as getAllStubBlogs,
@@ -16,7 +18,9 @@ import {
     publishBlog as publishBlogStub,
     fetchUserData as fetchUserDataStub,
     getUserBlogs as getUserBlogsStub,
-    changePassword as changePasswordStub
+    changePassword as changePasswordStub,
+    deleteAccount as deleteAccountStub,
+    updateEmail as updateEmailStub
 } from "./stub";
 
 
@@ -30,3 +34,5 @@ export const publishBlog = useStub ? publishBlogStub : publishBlogReal;
 export const fetchUserData = useStub ? fetchUserDataStub : fetchUserDataReal;
 export const getUserBlogs = useStub ? getUserBlogsStub : getUserBlogsReal;
 export const changePassword = useStub ? changePasswordStub : changePasswordReal;
+export const deleteAccount = useStub ? deleteAccountStub : deleteAccountReal;
+export const updateEmail = useStub ? updateEmailStub : updateEmailReal;

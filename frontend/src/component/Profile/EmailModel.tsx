@@ -2,41 +2,22 @@ import { useState } from "react";
 import { useIsAuthStore } from "../../store/isAuthState";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import Modal from "./Modal";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
+import { updateEmail } from "../../api";
 
 const EmailModal = ({ fn }: { fn: Function }) => {
   const user = useIsAuthStore((state) => state.user);
   const setUser = useIsAuthStore((state) => state.setUser);
-  const [userEmail, setUserEmail] = useState(user?.email);
+  const [userEmail, setUserEmail] = useState<string>(user?.email || "");
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const changeEmail = async () => {
+  const changeEmailHandler = async () => {
     try {
       setLoading(true);
       setError(""); // Reset previous errors
 
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      const { data } = await axios.put(
-        `${BACKEND_URL}/user/update`,
-        { email: userEmail },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (data.status !== "success")
-        throw new Error(data.message || "Email update failed");
-
-      const updatedUser = data.data.user;
-      localStorage.setItem("user", JSON.stringify(updatedUser));
+      const updatedUser = await updateEmail(userEmail);
       setUser(updatedUser);
     } catch (error: any) {
       console.error("Error updating email:", error);
@@ -70,7 +51,7 @@ const EmailModal = ({ fn }: { fn: Function }) => {
         </BlogNavButton>
         <BlogNavButton
           className="bg-green-800 text-white"
-          onClick={() => changeEmail()}
+          onClick={() => changeEmailHandler()}
           disabled={user?.email === userEmail}
         >
           {loading ? "Saving..." : "Save"}

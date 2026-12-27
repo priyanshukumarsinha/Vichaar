@@ -122,13 +122,67 @@ export const getUserBlogs = async (username: string) => {
 export const changePassword = async (oldPassword: string, newPassword: string) => {
     const token = localStorage.getItem("token");
     if (!token) {
-      throw new Error("User is not authenticated");
+        throw new Error("User is not authenticated");
     }
 
     try {
-      const response = await axios.put(
-        `${BACKEND_URL}/user/password`,
-        { oldPassword, newPassword },
+        const response = await axios.put(
+            `${BACKEND_URL}/user/password`,
+            { oldPassword, newPassword },
+            {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+            }
+        );
+
+        if (response.data.status !== "success") {
+            throw new Error(response.data.message || "Password update failed");
+        }
+
+        return response.data;
+    } catch (error: any) {
+        const errorMessage =
+            error?.response?.data?.message ||
+            error.message ||
+            "An unexpected error occurred.";
+        console.error("Error:", errorMessage);
+        throw new Error(errorMessage);
+    }
+}
+
+export const deleteAccount = async () => {
+    try {
+
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error("User not authenticated");
+
+        const { data } = await axios.delete(`${BACKEND_URL}/user/delete`, {
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+            },
+        });
+
+        if (data.status !== "success") throw new Error(data.message || "Account deletion failed");
+
+        // Clear user data on successful deletion
+        localStorage.clear();
+        return data;
+    } catch (error: any) {
+        throw new Error(error.response?.data?.message || error.message);
+    }
+};
+
+export const updateEmail = async (email: string) => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("User not authenticated");
+
+      const { data } = await axios.put(
+        `${BACKEND_URL}/user/update`,
+        { email },
         {
           headers: {
             "Content-Type": "application/json",
@@ -137,17 +191,13 @@ export const changePassword = async (oldPassword: string, newPassword: string) =
         }
       );
 
-      if (response.data.status !== "success") {
-        throw new Error(response.data.message || "Password update failed");
-      }
+      if (data.status !== "success")
+        throw new Error(data.message || "Email update failed");
 
-      return response.data;
+      const updatedUser = data.data.user;
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      return (updatedUser);
     } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message ||
-        error.message ||
-        "An unexpected error occurred.";
-      console.error("Error:", errorMessage);
-      throw new Error(errorMessage);
+      throw new Error(error.response?.data?.message || error.message);
     }
-  }
+  };

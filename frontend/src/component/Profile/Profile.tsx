@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
 import BlogNavbar from "../Blogs/Navbar/BlogNavbar";
 import BlogDesc from "../AllBlogs/BlogDesc";
 import ProfileSidebar from "./ProfileSidebar";
@@ -172,7 +170,7 @@ const Profile = () => {
           <ProfileSidebar
             isAdmin={isAdmin}
             fn={setIsShowHome}
-            findingUser={user || {}}
+            findingUser={user || null}
           />
         </div>
       )}

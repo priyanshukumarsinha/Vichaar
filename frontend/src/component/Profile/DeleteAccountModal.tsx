@@ -1,10 +1,9 @@
 import { useState } from "react";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import Modal from "./Modal";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
 import { useIsAuthStore } from "../../store/isAuthState";
 import { useNavigate } from "react-router-dom";
+import { deleteAccount } from "../../api";
 
 const DeleteAccountModal = ({fn}:{fn:Function}) => {
   const [loading, setLoading] = useState(false);
@@ -16,34 +15,21 @@ const DeleteAccountModal = ({fn}:{fn:Function}) => {
 
     const [error, setError] = useState<string | null>(null);
 
-    const deleteAccount = async () => {
+    const deleteAccountHandler = async () => {
       try {
         setLoading(true);
         setError(null); // Reset previous errors
     
-        const token = localStorage.getItem("token");
-        if (!token) throw new Error("User not authenticated");
-    
-        const { data } = await axios.delete(`${BACKEND_URL}/user/delete`, {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-    
-        if (data.status !== "success") throw new Error(data.message || "Account deletion failed");
-    
-        // Clear user data on successful deletion
-        localStorage.clear();
-        setUser({});
+        await deleteAccount();
+
+        setUser(null);
         setIsAuth(false);
         navigate("/");
+        fn(false);
       } catch (error: any) {
-        console.error("Error deleting account:", error);
-        setError(error.response?.data?.message || error.message);
+        setError(error.message);
       } finally {
         setLoading(false);
-        fn(false);
       }
     };
     
@@ -62,7 +48,7 @@ const DeleteAccountModal = ({fn}:{fn:Function}) => {
       type="text" className="outline-none bg-gray-100 rounded w-full py-2 px-3 font-medium text-sm" />
       <div className="flex justify-end gap-3 pt-5">
         <BlogNavButton className="border border-red-900 text-red-600" onClick={()=>fn(false)}>Cancel</BlogNavButton>
-        <BlogNavButton className="bg-red-800 text-white" disabled= {confirmation!=="delete"} onClick={deleteAccount}>
+        <BlogNavButton className="bg-red-800 text-white" disabled= {confirmation!=="delete"} onClick={deleteAccountHandler}>
         {loading ? "Deleting ..." : "Delete"}
         </BlogNavButton>
       </div>

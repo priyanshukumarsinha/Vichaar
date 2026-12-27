@@ -1,4 +1,14 @@
-const authHandler = (): Object => {
+export interface User {
+    name: string;
+    email: string;
+    id: string;
+    username?: string;
+    bio ?: string;
+    pronouns ?: string;
+}
+
+
+const authHandler = (): User|null => {
     // check if localhost consists of any token
     // if yes, then check for user and return both
 
@@ -12,10 +22,10 @@ const authHandler = (): Object => {
     }
     else {
         localStorage.clear();
-        return {};
+        return null;
     }
 
-    return {};
+    return null;
 
 }
 

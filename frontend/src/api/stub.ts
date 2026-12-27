@@ -57,3 +57,14 @@ export const getUserBlogs = async (_username: string) => {
 export const changePassword = async (_oldPassword: string, _newPassword: string) => {
     return 'Password changed successfully';
 };
+
+export const deleteAccount = async () => {
+    return 'Account deleted successfully';
+};
+
+export const updateEmail = async (newEmail: string) => {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    user.email = newEmail;
+    localStorage.setItem("user", JSON.stringify(user));
+    return user;
+}
