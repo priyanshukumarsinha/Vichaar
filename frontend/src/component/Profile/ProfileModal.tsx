@@ -28,7 +28,6 @@ const ProfileModal = ({ fn }: { fn: Function }) => {
 
       fn(false);
     } catch (error: any) {
-      error("Error updating user:", error);
       setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
