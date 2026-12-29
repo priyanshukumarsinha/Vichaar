@@ -34,8 +34,9 @@ export const signInUser = async (identifier: string, password: string) => {
         throw new Error(data.message || "Sign-in failed");
 
     const { token, user } = data.data;
+    const savedUser = filterUserData(user);
     localStorage.setItem("token", token);
-    localStorage.setItem("user", JSON.stringify(user));
+    localStorage.setItem("user", JSON.stringify(savedUser));
 
     return { token, user };
 };
@@ -52,8 +53,9 @@ export const signUpUser = async (userData: SignupType) => {
         throw new Error(data.message || "Signup failed");
 
     const { token, user } = data.data;
+    const savedUser = filterUserData(user);
     localStorage.setItem("token", token);
-    localStorage.setItem("user", JSON.stringify(user));
+    localStorage.setItem("user", JSON.stringify(savedUser));
 
     return { token, user };
 };
@@ -190,14 +192,7 @@ export const updateUser = async (user: Partial<User>) => {
         }
 
         const updatedUser = data.data.user;
-         const savedUser = {
-            name: updatedUser.name,
-            username: updatedUser.username,
-            email: updatedUser.email,
-            pronouns: updatedUser.pronouns,
-            bio: updatedUser.bio,
-            id: updatedUser.id,
-        };
+        const savedUser = filterUserData(updatedUser);
         localStorage.setItem("user", JSON.stringify(savedUser));
         return savedUser;
 
@@ -205,4 +200,15 @@ export const updateUser = async (user: Partial<User>) => {
         throw new Error(error.response?.data?.message || error.message);
     }
 }
+
+const filterUserData = (user: any): User => {
+    return {
+        name: user.name,
+        email: user.email,
+        id: user.id,
+        username: user.username,
+        bio: user.bio,
+        pronouns: user.pronouns,
+    };
+};
 
