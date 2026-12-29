@@ -138,7 +138,7 @@ const Profile = () => {
 
             {isShowHome ? (
               <div>
-                {error?.type == "post_error" && blogData.length > 0 ? (
+                {blogData.length > 0 ? (
                   blogData.map((blog) => (
                     <Link to={`/blog/${blog.id}`} key={blog.id}>
                       <BlogDesc
@@ -148,7 +148,7 @@ const Profile = () => {
                     </Link>
                   ))
                 ) : (
-                  <p className="h-[60vh] my-5 flex justify-center items-center bg-gray-100">
+                  <div className="h-[60vh] my-5 flex justify-center items-center bg-gray-100">
                     {
                       error ? 
                        <p> {error.message} </p>
@@ -159,7 +159,7 @@ const Profile = () => {
                         className="w-full"
                       />
                     }
-                  </p>
+                  </div>
                 )}
               </div>
             ) : (
