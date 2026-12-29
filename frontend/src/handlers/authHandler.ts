@@ -14,17 +14,15 @@ const authHandler = (): User|null => {
 
     if(localStorage.getItem("token")){
         
-        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        const rawUser = localStorage.getItem("user");
 
-        if(user){
+        if(rawUser){
+            const user = JSON.parse(rawUser);
             return user;
         }
-    }
-    else {
-        localStorage.clear();
-        return null;
-    }
 
+    }
+    localStorage.clear();
     return null;
 
 }
