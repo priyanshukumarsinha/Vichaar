@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useIsAuthStore } from "../../store/isAuthState";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import Modal from "./Modal";
-import { updateEmail } from "../../api";
+import { updateUser } from "../../api";
 
 const EmailModal = ({ fn }: { fn: Function }) => {
   const user = useIsAuthStore((state) => state.user);
@@ -17,7 +17,7 @@ const EmailModal = ({ fn }: { fn: Function }) => {
       setLoading(true);
       setError(""); // Reset previous errors
 
-      const updatedUser = await updateEmail(userEmail);
+      const updatedUser = await updateUser({ email: userEmail });
       setUser(updatedUser);
     } catch (error: any) {
       console.error("Error updating email:", error);

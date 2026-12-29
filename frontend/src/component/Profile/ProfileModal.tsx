@@ -21,7 +21,7 @@ const ProfileModal = ({ fn }: { fn: Function }) => {
       setLoading(true);
       setError(null); // Reset previous errors
 
-      const updatedUser = await updateUser(user);
+      const updatedUser = await updateUser({ name: user?.name, pronouns: user?.pronouns, bio: user?.bio });
       setUser(updatedUser);
       setStoreUser(updatedUser);
 

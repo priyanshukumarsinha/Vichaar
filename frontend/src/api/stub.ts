@@ -2,6 +2,7 @@ import stubBlogs from "../data/stubBlogs.json";
 import stubUser from "../data/stubUser.json";
 import stubPost from "../data/stubPost.json";
 import { CreatePostType, SignupType } from "vichaar-common";
+import { User } from "../store/isAuthState";
 
 export const getAllBlogs = async () => {
     return stubBlogs;
@@ -62,21 +63,9 @@ export const deleteAccount = async () => {
     return 'Account deleted successfully';
 };
 
-export const updateEmail = async (newEmail: string) => {
+export const updateUser = async (userUpdates: Partial<User>) => {
     const user = JSON.parse(localStorage.getItem("user") || "{}");
-    user.email = newEmail;
-    localStorage.setItem("user", JSON.stringify(user));
-    return user;
-}
-
-export const updateUser = async (user: any) => {
-    localStorage.setItem("user", JSON.stringify(user));
-    return user;
-}
-
-export const updateUsername = async (newUsername: string) => {
-    const user = JSON.parse(localStorage.getItem("user") || "{}");
-    user.username = newUsername;
-    localStorage.setItem("user", JSON.stringify(user));
-    return user;
+    const updatedUser = { ...user, ...userUpdates };
+    localStorage.setItem("user", JSON.stringify(updatedUser));
+    return updatedUser;
 }

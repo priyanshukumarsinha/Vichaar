@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useIsAuthStore } from "../../store/isAuthState";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import Modal from "./Modal";
-import { updateUsername } from "../../api";
+import { updateUser } from "../../api";
 
 const UsernameModal = ({ fn }: { fn: Function }) => {
   const user = useIsAuthStore((state) => state.user);
@@ -18,7 +18,7 @@ const UsernameModal = ({ fn }: { fn: Function }) => {
       setLoading(true);
       setError(""); // Reset previous errors
 
-      const updatedUser = await updateUsername(username);
+      const updatedUser = await updateUser({ username });
       setUser(updatedUser);
       fn(false);
     } catch (error: any) {
