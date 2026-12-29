@@ -44,7 +44,6 @@ const BlogSection = ({ id }: { id: string }) => {
           editorRef.current = null;
         }
       } catch (error) {
-        console.error("Error destroying EditorJS:", error);
       }
     };
   }, [blog?.content]); // ✅ Only runs when `blogContent` changes

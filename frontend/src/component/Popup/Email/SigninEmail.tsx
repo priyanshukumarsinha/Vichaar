@@ -48,7 +48,6 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
       setError(false);
       setErrorMessage("");
 
-      console.log("Signing in...");
 
       const validatedData = signinInput.safeParse({ identifier, password });
 
@@ -60,14 +59,12 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
 
       await signInUser(validatedData.data.identifier, validatedData.data.password);
       
-      console.log("Sign-in successful");
       handleSuccess();
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message ||
         error.message ||
         "An unexpected error occurred.";
-      console.error("Error:", errorMessage);
       setError(true);
       setErrorMessage(errorMessage);
     } finally {

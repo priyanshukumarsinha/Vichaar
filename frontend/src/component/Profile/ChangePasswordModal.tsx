@@ -16,7 +16,6 @@ const ChangePasswordModal = ({ fn }: { fn: Function }) => {
     setLoading(true);
     try{
         await changePassword(oldPassword, newPassword);
-        console.log("Password Updated Successfully!");
         fn(false);
     }
     catch (error: any) {

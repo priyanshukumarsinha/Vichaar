@@ -97,7 +97,6 @@ const Editor = () => {
           saveHeading();
           saveSubHeading();
         } catch (error) {
-          console.error("Auto-save failed:", error);
         }
       }
     }, 5000); // Save every 5 seconds (1 second may be too frequent)

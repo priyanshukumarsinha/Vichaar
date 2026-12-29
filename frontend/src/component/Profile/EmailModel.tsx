@@ -20,7 +20,6 @@ const EmailModal = ({ fn }: { fn: Function }) => {
       const updatedUser = await updateUser({ email: userEmail });
       setUser(updatedUser);
     } catch (error: any) {
-      console.error("Error updating email:", error);
       setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);

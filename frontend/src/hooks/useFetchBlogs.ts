@@ -15,7 +15,6 @@ const useFetchBlogs = () => {
         const blogs = await getAllBlogs();
         setBlogData(blogs);
       } catch (error) {
-        console.error("Error fetching blogs:", error);
       } finally {
         setLoading(false);
       }

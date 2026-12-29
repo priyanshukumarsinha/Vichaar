@@ -9,7 +9,6 @@ export const getAllBlogs = async () => {
         const response = await axios.get(`${BACKEND_URL}/blog/blogs`);
         return response.data.data.blogs;
     } catch (error) {
-        console.error("Error fetching blogs:", error);
         throw error;
     }
 };
@@ -21,7 +20,6 @@ export const getBlogById = async (id: string) => {
         const content = JSON.parse(blogData.content);
         return { ...blogData, content };
     } catch (error) {
-        console.error("Error fetching blog:", error);
         throw error;
     }
 }
@@ -85,7 +83,6 @@ export const publishBlog = async (data: CreatePostType) => {
         }
 
         else {
-            console.log("Blog created successfully");
             localStorage.removeItem("blog");
             localStorage.removeItem("heading");
             localStorage.removeItem("subHeading");
@@ -93,7 +90,6 @@ export const publishBlog = async (data: CreatePostType) => {
 
         return response.data.data;
     } catch (error) {
-        console.error("Error creating blog:", error);
         throw error;
     }
 };
@@ -102,11 +98,9 @@ export const fetchUserData = async (username: string) => {
     try {
         const res = await axios.post(`${BACKEND_URL}/user/u/${username}`);
         const fetchedUser = res.data.data.user;
-        console.log("Fetched user data:", fetchedUser);
         return fetchedUser;
 
     } catch (error) {
-        console.log(error);
         throw new Error("User not found");
     }
 };
@@ -148,7 +142,6 @@ export const changePassword = async (oldPassword: string, newPassword: string) =
             error?.response?.data?.message ||
             error.message ||
             "An unexpected error occurred.";
-        console.error("Error:", errorMessage);
         throw new Error(errorMessage);
     }
 }
@@ -197,8 +190,15 @@ export const updateUser = async (user: Partial<User>) => {
         }
 
         const updatedUser = data.data.user;
-        localStorage.setItem("user", JSON.stringify(updatedUser));
-        return (updatedUser);
+         const savedUser = {
+            name: updatedUser.name,
+            username: updatedUser.username,
+            email: updatedUser.email,
+            pronouns: updatedUser.pronouns,
+            bio: updatedUser.bio,
+        };
+        localStorage.setItem("user", JSON.stringify(savedUser));
+        return savedUser;
 
     } catch (error: any) {
         throw new Error(error.response?.data?.message || error.message);

@@ -22,7 +22,6 @@ const UsernameModal = ({ fn }: { fn: Function }) => {
       setUser(updatedUser);
       fn(false);
     } catch (error: any) {
-      console.error("Error updating username:", error);
       setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);

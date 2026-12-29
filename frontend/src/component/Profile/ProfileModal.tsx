@@ -26,10 +26,9 @@ const ProfileModal = ({ fn }: { fn: Function }) => {
       setStoreUser(updatedUser);
 
 
-      console.log("User updated successfully:", updatedUser);
       fn(false);
     } catch (error: any) {
-      console.error("Error updating user:", error);
+      error("Error updating user:", error);
       setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);

@@ -66,7 +66,6 @@ const Profile = () => {
           setError("User not found");
         }
       } catch (error) {
-        console.log(error);
         setError("User not found");
       } finally {
         setLoading(false);
@@ -90,7 +89,6 @@ const Profile = () => {
           const blogs = await getUserBlogs(user.username);
           setBlogData(blogs);
         } catch (error) {
-          console.error(error);
           setError("Failed to fetch user blogs");
         } finally {
           setLoading(false);

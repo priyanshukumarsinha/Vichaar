@@ -13,7 +13,8 @@ const BlogNavButton = ({
 }) => {
   return (
     <button
-    onClick={disabled ? ()=>{console.log("disabled")} : onClick}
+    disabled={disabled}
+    onClick={onClick}
       className={`rounded-full  ${!disabled? '' :'opacity-60'} text-sm font-medium h-[35px] cursor-pointer px-4 ${className}`}
     >
       {children}

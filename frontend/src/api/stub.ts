@@ -39,7 +39,6 @@ export const publishBlog = async (data: CreatePostType) => {
     }
 
     // Simulate a successful blog creation
-    console.log("Blog created successfully with data:", data);
     localStorage.removeItem("blog");
     localStorage.removeItem("heading");
     localStorage.removeItem("subHeading");
