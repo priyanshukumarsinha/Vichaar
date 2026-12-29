@@ -36,7 +36,12 @@ const Profile = () => {
   const [showProfileChange, setShowProfileChange] = useState(false);
   const [deleteAccount, setDeleteAccount] = useState(false);
 
-  const [error, setError] = useState("");
+  interface ErrorType{
+    type: "post_error" | "profile_error",
+    message: string
+  }
+
+  const [error, setError] = useState<ErrorType|null>(null);
 
   const isAdminSet = useRef(false); // Prevents multiple updates
 
@@ -50,7 +55,7 @@ const Profile = () => {
   };
 
   useEffect(() => {
-    setError("");
+    setError(null);
     const getUserData = async (username: string) => {
       try {
         const fetchedUser = await fetchUserData(username);
@@ -63,10 +68,16 @@ const Profile = () => {
             isAdminSet.current = true; // Lock further updates
           }
         } else {
-          setError("User not found");
+          setError({
+            type: "profile_error",
+            message: "User Not Found",
+          });
         }
       } catch (error) {
-        setError("User not found");
+        setError({
+          type: "profile_error",
+          message: "User Not Found",
+        });
       } finally {
         setLoading(false);
       }
@@ -81,7 +92,7 @@ const Profile = () => {
   }, [location.pathname]);
 
   useEffect(() => {
-    setError("");
+    setError(null);
     const fetchBlogs = async () => {
       if (user?.username) {
         setLoading(true);
@@ -89,7 +100,10 @@ const Profile = () => {
           const blogs = await getUserBlogs(user.username);
           setBlogData(blogs);
         } catch (error) {
-          setError("Failed to fetch user blogs");
+          setError({
+            type: "post_error",
+            message: "Unable to Fetch Blogs"
+          });
         } finally {
           setLoading(false);
         }
@@ -99,8 +113,8 @@ const Profile = () => {
     fetchBlogs();
   }, [user?.username]);
 
-  if (error) {
-    return <NotFound message={error} />;
+  if (error?.type == 'profile_error') {
+    return <NotFound message={error.message} />;
   }
 
   return (
@@ -124,7 +138,7 @@ const Profile = () => {
 
             {isShowHome ? (
               <div>
-                {blogData.length > 0 ? (
+                {error?.type == "post_error" && blogData.length > 0 ? (
                   blogData.map((blog) => (
                     <Link to={`/blog/${blog.id}`} key={blog.id}>
                       <BlogDesc
@@ -135,11 +149,16 @@ const Profile = () => {
                   ))
                 ) : (
                   <p className="h-[60vh] my-5 flex justify-center items-center bg-gray-100">
-                    <img
-                      src="https://static.tildacdn.net/tild3265-6337-4139-a339-323832653339/404.svg"
-                      alt="No Blogs Found"
-                      className="w-full"
-                    />
+                    {
+                      error ? 
+                       <p> {error.message} </p>
+                       :
+                       <img
+                        src="https://static.tildacdn.net/tild3265-6337-4139-a339-323832653339/404.svg"
+                        alt="No Blogs Found"
+                        className="w-full"
+                      />
+                    }
                   </p>
                 )}
               </div>
