@@ -3,6 +3,7 @@ import { useIsAuthStore } from "../../store/isAuthState";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import Modal from "./Modal";
 import { updateUser } from "../../api";
+import { updateUserInput } from "vichaar-common";
 
 const UsernameModal = ({ fn }: { fn: Function }) => {
   const user = useIsAuthStore((state) => state.user);
@@ -17,8 +18,13 @@ const UsernameModal = ({ fn }: { fn: Function }) => {
     try {
       setLoading(true);
       setError(""); // Reset previous errors
+      const validatedData = updateUserInput.safeParse({ username });
 
-      const updatedUser = await updateUser({ username });
+      if (!validatedData.success) {
+        const errorList = validatedData.error;
+        throw new Error(errorList.issues[0].message || "Invalid input data");
+      }
+      const updatedUser = await updateUser(validatedData.data);
       setUser(updatedUser);
       fn(false);
     } catch (error: any) {

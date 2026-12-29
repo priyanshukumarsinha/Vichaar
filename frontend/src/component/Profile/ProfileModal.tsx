@@ -4,6 +4,7 @@ import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import ProfileImage from "../ui/ProfileImage";
 import Modal from "./Modal";
 import { updateUser } from "../../api";
+import { updateUserInput } from "vichaar-common";
 
 const ProfileModal = ({ fn }: { fn: Function }) => {
   const storeUser = useIsAuthStore((state) => state.user);
@@ -20,8 +21,13 @@ const ProfileModal = ({ fn }: { fn: Function }) => {
     try {
       setLoading(true);
       setError(null); // Reset previous errors
+      const validatedData = updateUserInput.safeParse({ name: user?.name ?? "", pronouns: user?.pronouns ?? "", bio: user?.bio ?? "" });
 
-      const updatedUser = await updateUser({ name: user?.name ?? "", pronouns: user?.pronouns ?? "", bio: user?.bio ?? ""});
+      if (!validatedData.success) {
+        const errorList = validatedData.error;
+        throw new Error(errorList.issues[0].message || "Invalid input data");
+      }
+      const updatedUser = await updateUser(validatedData.data);
       setUser(updatedUser);
       setStoreUser(updatedUser);
 
