@@ -55,14 +55,22 @@ export const getUserBlogs = async (_username: string) => {
 };
 
 export const changePassword = async (_oldPassword: string, _newPassword: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+        throw new Error("User is not authenticated");
+    }
     return 'Password changed successfully';
 };
 
 export const deleteAccount = async () => {
+    localStorage.clear();
     return 'Account deleted successfully';
 };
 
 export const updateUser = async (userUpdates: Partial<User>) => {
+    const token = localStorage.getItem("token");
+    if(!token) throw new Error("User not authenticated");
+
     const user = JSON.parse(localStorage.getItem("user") || "{}");
     const updatedUser = { ...user, ...userUpdates };
     localStorage.setItem("user", JSON.stringify(updatedUser));
