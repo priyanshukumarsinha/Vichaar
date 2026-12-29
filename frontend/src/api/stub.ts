@@ -19,7 +19,7 @@ export const getBlogById = async (id: string) => {
 export const signInUser = async (_identifier: string, _password: string) => {
 
     localStorage.setItem("token", stubUser.token);
-    localStorage.setItem("user", JSON.stringify(stubUser.user));
+    localStorage.setItem("user", JSON.stringify(filterUserData(stubUser.user)));
 
     return stubUser;
 };
@@ -27,7 +27,7 @@ export const signInUser = async (_identifier: string, _password: string) => {
 export const signUpUser = async (_data: SignupType) => {
 
     localStorage.setItem("token", stubUser.token);
-    localStorage.setItem("user", JSON.stringify(stubUser.user));
+    localStorage.setItem("user", JSON.stringify(filterUserData(stubUser.user)));
 
     return stubUser;
 };
@@ -55,10 +55,6 @@ export const getUserBlogs = async (_username: string) => {
 };
 
 export const changePassword = async (_oldPassword: string, _newPassword: string) => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-        throw new Error("User is not authenticated");
-    }
     return 'Password changed successfully';
 };
 
@@ -70,9 +66,19 @@ export const deleteAccount = async () => {
 export const updateUser = async (userUpdates: Partial<User>) => {
     const token = localStorage.getItem("token");
     if(!token) throw new Error("User not authenticated");
-
     const user = JSON.parse(localStorage.getItem("user") || "{}");
     const updatedUser = { ...user, ...userUpdates };
     localStorage.setItem("user", JSON.stringify(updatedUser));
     return updatedUser;
 }
+
+const filterUserData = (user: any): User => {
+    return {
+        name: user.name,
+        email: user.email,
+        id: user.id,
+        username: user.username,
+        bio: user.bio,
+        pronouns: user.pronouns,
+    };
+};
