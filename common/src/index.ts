@@ -38,10 +38,9 @@ const updatePostInput = z.object({
 type UpdatePostType = z.infer<typeof updatePostInput>;
 
 const updateUserInput = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().email("Please enter a valid email address").optional(),
   name: z.string().min(3, { message: "Name should be atleast 3 characters" }).optional(),
-  password: z.string().min(6, { message: "Password should be atleast 6 characters" }),
-  username: z.string().min(3, { message: "Username should be atleast 3 characters" }),
+  username: z.string().min(3, { message: "Username should be atleast 3 characters" }).optional(),
   pronouns: z.string().optional(),
   bio: z.string().optional()
 })
