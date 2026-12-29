@@ -32,7 +32,7 @@ export const signUpUser = async (_data: SignupType) => {
     return stubUser;
 };
 
-export const publishBlog = async (data: CreatePostType) => {
+export const publishBlog = async (_data: CreatePostType) => {
     const token = localStorage.getItem("token");
     if (!token) {
         throw new Error("User is not authenticated");

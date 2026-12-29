@@ -196,6 +196,7 @@ export const updateUser = async (user: Partial<User>) => {
             email: updatedUser.email,
             pronouns: updatedUser.pronouns,
             bio: updatedUser.bio,
+            id: updatedUser.id,
         };
         localStorage.setItem("user", JSON.stringify(savedUser));
         return savedUser;
