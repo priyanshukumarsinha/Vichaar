@@ -38,7 +38,7 @@ export const signInUser = async (identifier: string, password: string) => {
     localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(savedUser));
 
-    return { token, user };
+    return { token, savedUser };
 };
 
 export const signUpUser = async (userData: SignupType) => {
@@ -57,7 +57,7 @@ export const signUpUser = async (userData: SignupType) => {
     localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(savedUser));
 
-    return { token, user };
+    return { token, savedUser };
 };
 
 export const publishBlog = async (data: CreatePostType) => {
