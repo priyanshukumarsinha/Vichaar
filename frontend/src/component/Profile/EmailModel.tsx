@@ -2,48 +2,36 @@ import { useState } from "react";
 import { useIsAuthStore } from "../../store/isAuthState";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import Modal from "./Modal";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
+import { updateUser } from "../../api";
+import { updateUserInput } from "vichaar-common";
 
 const EmailModal = ({ fn }: { fn: Function }) => {
   const user = useIsAuthStore((state) => state.user);
   const setUser = useIsAuthStore((state) => state.setUser);
-  const [userEmail, setUserEmail] = useState(user?.email);
+  const [userEmail, setUserEmail] = useState<string>(user?.email || "");
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const changeEmail = async () => {
+  const changeEmailHandler = async () => {
     try {
       setLoading(true);
       setError(""); // Reset previous errors
 
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
+      const validatedData = updateUserInput.safeParse({email: userEmail});
 
-      const { data } = await axios.put(
-        `${BACKEND_URL}/user/update`,
-        { email: userEmail },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      if(!validatedData.success){
+        const errorList = validatedData.error;
+        throw new Error(errorList.issues[0].message || "Invalid input data");
+      }
 
-      if (data.status !== "success")
-        throw new Error(data.message || "Email update failed");
-
-      const updatedUser = data.data.user;
-      localStorage.setItem("user", JSON.stringify(updatedUser));
+      const updatedUser = await updateUser({ email: userEmail });
       setUser(updatedUser);
+      fn(false);
     } catch (error: any) {
-      console.error("Error updating email:", error);
       setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
-      fn(false);
     }
   };
 
@@ -70,7 +58,7 @@ const EmailModal = ({ fn }: { fn: Function }) => {
         </BlogNavButton>
         <BlogNavButton
           className="bg-green-800 text-white"
-          onClick={() => changeEmail()}
+          onClick={() => changeEmailHandler()}
           disabled={user?.email === userEmail}
         >
           {loading ? "Saving..." : "Save"}

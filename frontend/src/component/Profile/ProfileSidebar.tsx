@@ -2,7 +2,7 @@ import { useIsAuthStore, User } from "../../store/isAuthState";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import ProfileImage from "../ui/ProfileImage";
 
-const ProfileSidebar = ({ isAdmin, fn, findingUser }: {isAdmin:boolean, fn:Function, findingUser?: User}) => {
+const ProfileSidebar = ({ isAdmin, fn, findingUser }: {isAdmin:boolean, fn:Function, findingUser: User|null}) => {
     const user = useIsAuthStore((state) => state.user);
     return (
       <div className="hidden lg:flex lg:w-[35%] border-l border-gray-200 h-screen p-12 flex-col gap-5">

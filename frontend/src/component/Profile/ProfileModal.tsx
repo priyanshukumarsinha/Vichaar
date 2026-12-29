@@ -3,53 +3,40 @@ import { useIsAuthStore } from "../../store/isAuthState";
 import BlogNavButton from "../Blogs/Navbar/BlogNavButton";
 import ProfileImage from "../ui/ProfileImage";
 import Modal from "./Modal";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
+import { updateUser } from "../../api";
+import { updateUserInput } from "vichaar-common";
 
 const ProfileModal = ({ fn }: { fn: Function }) => {
-  const user = useIsAuthStore((state) => state.user);
-  const setUser = useIsAuthStore((state) => state.setUser);
+  const storeUser = useIsAuthStore((state) => state.user);
+  const setStoreUser = useIsAuthStore((state) => state.setUser);
 
-  const [name, setName] = useState(user?.name);
-  const [pronouns, setPronouns] = useState(user?.pronouns);
-  const [bio, setBio] = useState(user?.bio);
+  const [user, setUser] = useState(storeUser);
+
   const [loading, setLoading] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
 
-  const updateUser = async () => {
+
+
+  const updateUserHandler = async () => {
     try {
       setLoading(true);
       setError(null); // Reset previous errors
+      const validatedData = updateUserInput.safeParse({ name: user?.name ?? "", pronouns: user?.pronouns ?? "", bio: user?.bio ?? "" });
 
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("User not authenticated");
-
-      const { data } = await axios.put(
-        `${BACKEND_URL}/user/update`,
-        { name, pronouns, bio },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      if (data.status !== "success")
-        throw new Error(data.message || "Profile update failed");
-
-      const updatedUser = data.data.user;
-      localStorage.setItem("user", JSON.stringify(updatedUser));
+      if (!validatedData.success) {
+        const errorList = validatedData.error;
+        throw new Error(errorList.issues[0].message || "Invalid input data");
+      }
+      const updatedUser = await updateUser(validatedData.data);
       setUser(updatedUser);
+      setStoreUser(updatedUser);
 
-      console.log("User updated successfully:", updatedUser);
+
+      fn(false);
     } catch (error: any) {
-      console.error("Error updating user:", error);
       setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
-      fn(false);
     }
   };
 
@@ -82,8 +69,12 @@ const ProfileModal = ({ fn }: { fn: Function }) => {
           <input
             type="text"
             className="outline-none bg-gray-100 rounded w-full py-2 px-3"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={user?.name ?? ""}
+            onChange={(e) =>
+              setUser((prevUser) =>
+                prevUser ? { ...prevUser, name: e.target.value } : prevUser
+              )
+            }
           />
         </div>
         <div>
@@ -91,16 +82,16 @@ const ProfileModal = ({ fn }: { fn: Function }) => {
           <input
             type="text"
             className="outline-none bg-gray-100 rounded w-full py-2 px-3"
-            value={pronouns}
-            onChange={(e) => setPronouns(e.target.value)}
+            value={user?.pronouns ?? ""}
+            onChange={(e) => setUser((prevUser) => prevUser ? { ...prevUser, pronouns: e.target.value } : prevUser)}
           />
         </div>
         <div>
           <label className="text-xs font-medium">Short bio</label>
           <textarea
             className="outline-none bg-gray-100 rounded w-full py-2 h-20 px-3"
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
+            value={user?.bio ?? ""}
+            onChange={(e) => setUser((prevUser) => prevUser ? { ...prevUser, bio: e.target.value } : prevUser)}
           ></textarea>
         </div>
       </div>
@@ -113,7 +104,7 @@ const ProfileModal = ({ fn }: { fn: Function }) => {
         </BlogNavButton>
         <BlogNavButton
           className="bg-green-800/40 text-white"
-          onClick={updateUser}
+          onClick={updateUserHandler}
         >
           {loading ? "Saving..." : "Save"}
         </BlogNavButton>

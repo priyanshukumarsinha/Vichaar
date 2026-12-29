@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import authHandler from "../handlers/authHandler";
-const user = authHandler();
+const user: User|null = authHandler();
 
 export interface User {
-    name?: string;
-    email?: string;
-    id?: string;
+    name: string;
+    email: string;
+    id: string;
     username?: string;
     bio ?: string;
     pronouns ?: string;
@@ -13,14 +13,14 @@ export interface User {
 
 interface isAuthState {
     isAuth: boolean;
-    user: User;
+    user: User|null;
     setIsAuth: (isAuth: boolean) => void;
-    setUser: (user: User) => void;
+    setUser: (user: User|null) => void;
 }
 
 export const useIsAuthStore = create<isAuthState>((set) => ({
-    isAuth: Object.keys(user).length > 0 ? true : false,
+    isAuth: user !== null,
     user: user,
     setIsAuth: (isAuth: boolean) => set({ isAuth }),
-    setUser: (user: User) => set({ user })
+    setUser: (user: User|null) => set({ user })
 }));

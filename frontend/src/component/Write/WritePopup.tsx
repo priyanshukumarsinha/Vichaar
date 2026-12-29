@@ -22,7 +22,6 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
   const publish = async () => {
     // setLoading(true);
     const blogData = JSON.parse(localStorage.getItem("blog") || "{}");
-    console.log(blogData)
 
     const validatedData = createPostInput.safeParse({
       title: heading,

@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import axios from "axios";
-import { BACKEND_URL } from "../../constant";
 import BlogNavbar from "../Blogs/Navbar/BlogNavbar";
 import BlogDesc from "../AllBlogs/BlogDesc";
 import ProfileSidebar from "./ProfileSidebar";
@@ -16,6 +14,7 @@ import { useIsAuthStore } from "../../store/isAuthState";
 import { useRef } from "react";
 import NotFound from "../NotFound";
 import { Blog } from "../../api/types";
+import { fetchUserData, getUserBlogs } from "../../api/index";
 
 
 const Profile = () => {
@@ -37,7 +36,12 @@ const Profile = () => {
   const [showProfileChange, setShowProfileChange] = useState(false);
   const [deleteAccount, setDeleteAccount] = useState(false);
 
-  const [error, setError] = useState("");
+  interface ErrorType{
+    type: "post_error" | "profile_error",
+    message: string
+  }
+
+  const [error, setError] = useState<ErrorType|null>(null);
 
   const isAdminSet = useRef(false); // Prevents multiple updates
 
@@ -45,14 +49,17 @@ const Profile = () => {
     setUser(userStore);
   }, [showEmail, showUsername, showChangePassword, showProfileChange]);
 
+  const getUserIdFromPath = () => {
+    const pathSegments = location.pathname.split("/");
+    return pathSegments[2] || "me";
+  };
+
   useEffect(() => {
-    setError("");
-    if (!isSelf) {
-      const username = location.pathname.split("/")[2] || "me";
-      axios
-        .post(`${BACKEND_URL}/user/u/${username}`)
-        .then((res) => {
-          const fetchedUser = res.data.data.user;
+    setError(null);
+    const getUserData = async (username: string) => {
+      try {
+        const fetchedUser = await fetchUserData(username);
+        if (fetchedUser) {
           setUser(fetchedUser);
 
           // Set isAdmin only once
@@ -60,31 +67,54 @@ const Profile = () => {
             setIsAdmin(fetchedUser.id === currentUserId);
             isAdminSet.current = true; // Lock further updates
           }
-        })
-        .catch((error) => {
-          console.log(error);
-          setError("User not found");
-        })
-        .finally(() => setLoading(false));
+        } else {
+          setError({
+            type: "profile_error",
+            message: "User Not Found",
+          });
+        }
+      } catch (error) {
+        setError({
+          type: "profile_error",
+          message: "User Not Found",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (!isSelf) {
+      const username = getUserIdFromPath();
+      getUserData(username);
     } else {
       setLoading(false);
     }
   }, [location.pathname]);
 
   useEffect(() => {
-    setError("");
-    if (user?.username) {
-      setLoading(true);
-      axios
-        .get(`${BACKEND_URL}/blog/u/${user.username}`)
-        .then((res) => setBlogData(res.data.data.blogs))
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
-  }, [user]);
+    setError(null);
+    const fetchBlogs = async () => {
+      if (user?.username) {
+        setLoading(true);
+        try {
+          const blogs = await getUserBlogs(user.username);
+          setBlogData(blogs);
+        } catch (error) {
+          setError({
+            type: "post_error",
+            message: "Unable to Fetch Blogs"
+          });
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
 
-  if (error) {
-    return <NotFound message={error} />;
+    fetchBlogs();
+  }, [user?.username]);
+
+  if (error?.type == 'profile_error') {
+    return <NotFound message={error.message} />;
   }
 
   return (
@@ -118,13 +148,18 @@ const Profile = () => {
                     </Link>
                   ))
                 ) : (
-                  <p className="h-[60vh] my-5 flex justify-center items-center bg-gray-100">
-                    <img
-                      src="https://static.tildacdn.net/tild3265-6337-4139-a339-323832653339/404.svg"
-                      alt="No Blogs Found"
-                      className="w-full"
-                    />
-                  </p>
+                  <div className="h-[60vh] my-5 flex justify-center items-center bg-gray-100">
+                    {
+                      error ? 
+                       <p> {error.message} </p>
+                       :
+                       <img
+                        src="https://static.tildacdn.net/tild3265-6337-4139-a339-323832653339/404.svg"
+                        alt="No Blogs Found"
+                        className="w-full"
+                      />
+                    }
+                  </div>
                 )}
               </div>
             ) : (
@@ -152,7 +187,7 @@ const Profile = () => {
           <ProfileSidebar
             isAdmin={isAdmin}
             fn={setIsShowHome}
-            findingUser={user || {}}
+            findingUser={user || null}
           />
         </div>
       )}

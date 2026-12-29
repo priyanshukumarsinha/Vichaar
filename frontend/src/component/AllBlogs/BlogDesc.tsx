@@ -18,7 +18,6 @@ const BlogDesc = ({
     readTime,
     subHeading
   } = blog;
-  console.log(authorName)
   const date = new Date(publishDate)
   return (
     <div className="w-full border-b-1 border-gray-100 py-10 ">

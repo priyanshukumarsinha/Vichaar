@@ -82,7 +82,6 @@ export const createBlog = async (c: Context) => {
 
     return jsonResponse(c, 201, "success", "Post created successfully", post);
   } catch (error) {
-    console.error("Error creating user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -145,7 +144,6 @@ export const updateBlog = async (c: Context) => {
       updatedPost
     );
   } catch (error) {
-    console.error("Error updating user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -176,7 +174,6 @@ export const getBlog = async (c: Context) => {
       blog,
     });
   } catch (error) {
-    console.error("Error fetching user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -255,7 +252,6 @@ export const likePost = async (c: Context) => {
 
     return jsonResponse(c, 200, "success", "Post liked successfully");
   } catch (error) {
-    console.error("Error liking post:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -310,7 +306,6 @@ export const commentOnPost = async (c: Context) => {
       comment: newComment,
     });
   } catch (error) {
-    console.error("Error commenting on post:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -344,7 +339,6 @@ export const getComments = async (c: Context) => {
       comments,
     });
   } catch (error) {
-    console.error("Error fetching comments:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -396,7 +390,6 @@ export const deleteComment = async (c: Context) => {
 
     return jsonResponse(c, 200, "success", "Comment deleted successfully");
   } catch (error) {
-    console.error("Error deleting comment:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -413,13 +406,10 @@ export const getBlogs = async (c: Context) => {
       },
     });
 
-    console.log(blogs);
-
     return jsonResponse(c, 200, "success", "Blogs fetched successfully", {
       blogs,
     });
   } catch (error) {
-    console.error("Error fetching blogs:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -453,7 +443,6 @@ export const getUserBlogs = async (c: Context) => {
       blogs,
     });
   } catch (error) {
-    console.error("Error fetching user blogs:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };

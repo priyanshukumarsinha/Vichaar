@@ -64,7 +64,6 @@ export const createUser = async (c: Context) => {
 
     // JWT
     const token = await sign({ id: user.id }, c.env.JWT_SECRET).catch((err) => {
-      console.error("JWT Signing Error:", err);
       return null;
     });
 
@@ -82,7 +81,6 @@ export const createUser = async (c: Context) => {
       token,
     });
   } catch (error) {
-    console.error("Error creating user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -146,7 +144,6 @@ export const loginUser = async (c: Context) => {
 
     // jwt
     const token = await sign({ id: user.id }, c.env.JWT_SECRET).catch((err) => {
-      console.error("JWT Signing Error:", err);
       return null;
     });
 
@@ -162,7 +159,6 @@ export const loginUser = async (c: Context) => {
       token,
     });
   } catch (error) {
-    console.error("Error creating user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -249,7 +245,6 @@ export const updateUser = async (c: Context) => {
       user: updatedUser,
     });
   } catch (error) {
-    console.error("Error updating user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -269,7 +264,6 @@ export const deleteUser = async (c: Context) => {
 
     return jsonResponse(c, 200, "success", "User deleted");
   } catch (error) {
-    console.error("Error deleting user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -338,7 +332,6 @@ export const changePassword = async (c: Context) => {
 
     return jsonResponse(c, 200, "success", "Password updated");
   } catch (error) {
-    console.error("Error deleting user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };
@@ -372,7 +365,6 @@ export const getUserusername = async (c: Context) => {
       user,
     });
   } catch (error) {
-    console.error("Error getting user:", error);
     return jsonResponse(c, 500, "error", "Internal Server Error");
   }
 };

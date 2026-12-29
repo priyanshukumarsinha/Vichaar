@@ -50,7 +50,6 @@ const SignupEmail = ({ closePopup, goBack }: SignupEmailProps) => {
       setError(false);
       setErrorMessage("");
 
-      console.log("Signup in progress...");
 
       const validatedData = signupInput.safeParse({ email, name, password, username: name });
 
@@ -67,7 +66,6 @@ const SignupEmail = ({ closePopup, goBack }: SignupEmailProps) => {
         error?.response?.data?.message ||
         error.message ||
         "An unexpected error occurred.";
-      console.error("Error:", errorMessage);
       setError(true);
       setErrorMessage(errorMessage);
     } finally {
