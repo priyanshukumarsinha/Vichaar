@@ -22,10 +22,10 @@ const SigninPopup = ({
       <AuthButtonList action="Sign in" fn={openSigninWithEmail}/>
       <PopupAlternate message="No Account?" linkText="Create one" fn={fn} />
       <PopupBottom>
-        <p className="pb-10">Forgot email or trouble signing in? Get help.</p>
+        <p className="pb-10">Forgot email or trouble signing in? <a href="https://github.com/priyanshukumarsinha/Vichaar/issues">Get help.</a></p>
         <p>
-          Click “Sign in” to agree to Vichaar’s <Link to={'/terms'}> Terms of Service </Link> and acknowledge
-          that Vichaar's <Link to={'/privacy'}>Privacy Policy</Link> applies to you.
+          Click “Sign in” to agree to Vichaar’s <Link to={'/terms'} onClick={closePopup}> Terms of Service </Link> and acknowledge
+          that Vichaar's <Link to={'/privacy'} onClick={closePopup}>Privacy Policy</Link> applies to you.
         </p>
       </PopupBottom>
     </PopupDiv>

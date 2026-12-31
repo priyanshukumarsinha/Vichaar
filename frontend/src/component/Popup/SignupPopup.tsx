@@ -30,7 +30,7 @@ const SignupPopup = ({
 
       <PopupBottom>
         <p className="pb-10">
-          By signing in, you agree to our <Link to={'/terms'}> Terms of Service </Link> and <Link to={'/privacy'}> Privacy Policy </Link>.
+          By signing up, you agree to our <Link to={'/terms'} onClick={closePopup}> Terms of Service </Link> and <Link to={'/privacy'} onClick={closePopup}> Privacy Policy </Link>.
         </p>
       </PopupBottom>
     </PopupDiv>

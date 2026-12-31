@@ -117,7 +117,7 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
 
       <PopupBottom className="lg:px-40">
         <p>
-          By signing in, you agree to Vichaar's <Link to={'/terms'}> Terms of Service </Link> and <Link to={'/privacy'}> Privacy Policy </Link>.
+          By signing in, you agree to Vichaar's <Link to={'/terms'} onClick={closePopup}> Terms of Service </Link> and <Link to={'/privacy'} onClick={closePopup}> Privacy Policy </Link>.
         </p>
       </PopupBottom>
     </PopupDiv>
