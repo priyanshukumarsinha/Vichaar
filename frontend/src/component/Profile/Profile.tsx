@@ -156,10 +156,12 @@ const Profile = () => {
                        <>
                         <img
                           src="/no-posts.svg"
-                          alt="No Blogs Found"
+                          alt="An owl waiting on an empty book. No Blogs Found"
                           className="w-full"
                         />
-
+                        <p>
+                          No Blogs Found
+                        </p>
                       </>
                     }
                   </div>
