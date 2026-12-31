@@ -5,11 +5,11 @@ const HeroBranding = () => {
   return (
     <>
       <BigHeading>
-        <p>Human</p>
-        <p>stories & ideas</p>
+        <p>Your thoughts, </p>
+        <p>without judgement</p>
       </BigHeading>
       <HeroTagline>
-        A place to read, write, and deepen your understanding
+        Every idea gets a page here.
       </HeroTagline>
     </>
   );

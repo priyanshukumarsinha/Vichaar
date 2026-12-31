@@ -90,8 +90,7 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
             />
             <p className="opacity-50 text-xs leading-5 font-medium my-3">
               <strong>Note:</strong> Changes here will affect how your story
-              appears in public places like Medium’s homepage and in
-              subscribers’ inboxes — not the contents of the story itself.
+              appears in public places like Vichaar's homepage — not the contents of the story itself.
             </p>
           </div>
         </div>

@@ -11,16 +11,33 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { BlogWithContent } from "../../../api/types";
 import { getBlogById } from "../../../api/index";
 
+import DOMPurify from 'dompurify';
+
 const BlogSection = ({ id }: { id: string }) => {
   const editorRef = useRef<EditorJS | null>(null);
   const [loading, setLoading] = useState(true);
   const [blog, setBlog] = useState<BlogWithContent | null>(null);
 
   const tags = ["Terms and Conditions", "Privacy", "Policy"];
+  const sanitizeHTML = (badHTML: string) => {
+    const clean = DOMPurify.sanitize(badHTML);
+    return clean;
+  }
 
   useEffect(() => {
     // if the first block's type is a header, slice it off
     const blocks = blog?.content?.blocks || [];
+
+    const sanitizedBlocks = blocks.map((block)=>{
+      if(!block.data.text) return block;
+      return {
+        ...block,
+        data: {
+          ...block.data,
+          text: sanitizeHTML(block.data.text)
+        }
+      }
+    })
 
     if (!editorRef.current && blog?.content) {
       editorRef.current = new EditorJS({
@@ -31,7 +48,7 @@ const BlogSection = ({ id }: { id: string }) => {
         },
         data: {
           ...blog.content,
-          blocks: blocks[0]?.type === "header" ? blocks.slice(1) : blocks,
+          blocks: sanitizedBlocks[0]?.type === "header" ? sanitizedBlocks.slice(1) : sanitizedBlocks,
         },
         readOnly: true, // ✅ Prevent editing
       });
@@ -70,7 +87,7 @@ const BlogSection = ({ id }: { id: string }) => {
         <BlogIntro
           heading={blog?.title || ""}
           subHeading={blog?.subHeading || ""}
-          src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
+          src="/default-avatar.svg"
           author={blog?.authorName || ""}
           publishDate={blog?.publishDate || ""}
           readTime={blog?.readTime || 0}
@@ -98,7 +115,7 @@ const BlogSection = ({ id }: { id: string }) => {
           />
           <BlogAuthor
             className="my-5"
-            src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
+            src="/default-avatar.svg"
             author={blog?.authorName || ""}
             publishDate={blog?.publishDate || ""}
             readTime={blog?.readTime || 0}

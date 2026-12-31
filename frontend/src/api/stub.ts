@@ -47,12 +47,17 @@ export const publishBlog = async (_data: CreatePostType) => {
     return stubPost;
 };
 
-export const fetchUserData = async (_username: string) => {
-    return stubUser.user;
+export const fetchUserData = async (username: string) => {
+    if(username==stubUser.user.username)
+        return stubUser.user;
+    throw new Error("User Not Found");
 };
 
-export const getUserBlogs = async (_username: string) => {
-    return stubUser.user.posts;
+export const getUserBlogs = async (username: string) => {
+    if(username == stubUser.user.username){
+        return stubBlogs.filter((blogs) => blogs.authorId === stubUser.user.id);
+    }
+    throw new Error("Blogs not Found for this user");
 };
 
 export const changePassword = async (_oldPassword: string, _newPassword: string) => {

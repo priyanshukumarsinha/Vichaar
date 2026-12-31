@@ -12,8 +12,8 @@ const NotFound = ({ message }: { message?: string }) => {
       <div>
         <p className="my-5 flex justify-center items-center bg-gray-100">
           <img
-            src="https://static.tildacdn.net/tild3265-6337-4139-a339-323832653339/404.svg"
-            alt="No Blogs Found"
+            src="/not-found.svg"
+            alt="A lost cat holding a map. Page Not Found"
             className="h-full"
           />
         </p>
