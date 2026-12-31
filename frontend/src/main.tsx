@@ -8,6 +8,7 @@ import Blog from "./component/Blogs/Blog.tsx";
 import Write from "./component/Write/Write.tsx";
 import Profile from "./component/Profile/Profile.tsx";
 import Terms from "./component/Terms/Terms.tsx";
+import PrivacyPolicy from "./component/PrivacyPolicy/PrivacyPolicy.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
@@ -22,6 +23,7 @@ createRoot(document.getElementById("root")!).render(
       <Route path="/u/:username" element={<Profile />} />
       <Route path="/settings" element={<Profile />} />
       <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<PrivacyPolicy />} />
     </Routes>
   </BrowserRouter>
 );
