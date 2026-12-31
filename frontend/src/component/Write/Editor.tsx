@@ -139,7 +139,7 @@ const Editor = () => {
     }
   };
 
-  return <div id="editorjs" className="font-gt-super p-5"></div>;
+  return <div id="editorjs" className="font-source-serif p-5"></div>;
 };
 
 export default Editor;

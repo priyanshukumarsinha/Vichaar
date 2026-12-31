@@ -7,7 +7,7 @@ interface HeadingProps {
 
 const Heading = ({ children, className }: HeadingProps) => {
   return (
-    <div className={`font-medium text-3xl font-gt-super ${className}`}>
+    <div className={`font-medium text-3xl font-source-serif ${className}`}>
       {children}
     </div>
   );
