@@ -6,12 +6,35 @@ import List from "@editorjs/list";
 import Underline from "@editorjs/underline";
 import { useEffect, useRef } from "react";
 
+const DEFAULT_DATA = [
+          {
+            type: "header",
+            data: { level: 1, text: "" },
+          },
+          {
+            type: "paragraph",
+            data: { text: "Tell your story here ..." }, // Placeholder text
+          },
+        ];
+
 const Editor = () => {
   const editor = useRef<EditorJS | null>(null);
   const autosaverRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (editor.current) return;
+
+    const savedBlogData = () => {
+      try{
+        const data = localStorage.getItem("blog") || "";
+        const parsedData = JSON.parse(data);
+        if(parsedData.length === 0) return DEFAULT_DATA;
+        return parsedData;
+      }
+      catch{
+        return DEFAULT_DATA;
+      }
+    }
 
     editor.current = new EditorJS({
       holder: "editorjs",
@@ -46,16 +69,7 @@ const Editor = () => {
         underline: Underline, // ✅ Add Underline tool
       },
       data: {
-        blocks: [
-          {
-            type: "header",
-            data: { level: 1, text: "" },
-          },
-          {
-            type: "paragraph",
-            data: { text: "Tell your story here ..." }, // Placeholder text
-          },
-        ],
+        blocks: savedBlogData(),
       },
       onReady: () => {
         setTimeout(() => {
@@ -93,13 +107,12 @@ const Editor = () => {
       if (editor.current) {
         try {
           const data = await editor.current.save();
-          localStorage.setItem("blog", JSON.stringify(data));
-          saveHeading();
-          saveSubHeading();
+          console.log(data.blocks);
+          localStorage.setItem("blog", JSON.stringify(data.blocks));
         } catch (error) {
         }
       }
-    }, 5000); // Save every 5 seconds (1 second may be too frequent)
+    }, 3000); // Save every 3 seconds (1 second may be too frequent)
   };
 
   // ✅ Function to stop auto-saving
@@ -107,35 +120,6 @@ const Editor = () => {
     if (autosaverRef.current) {
       clearInterval(autosaverRef.current);
       autosaverRef.current = null;
-    }
-  };
-
-  // Function to extract 2 lines from first 15 words and save in localstorage
-  const saveSubHeading = async () => {
-    if (editor.current) {
-      const data = await editor.current.save();
-      const firstParagraph = data.blocks.find(
-        (block) => block.type === "paragraph"
-      );
-      if (firstParagraph) {
-        const text = firstParagraph.data.text;
-        const doc = new DOMParser().parseFromString(text, "text/html");
-        const plainText = doc.body.textContent || "";
-        const subHeading = plainText.length > 200 ? plainText.slice(0, 196) + " ..." : plainText;
-        
-        localStorage.setItem("subHeading", subHeading);
-      }
-    }
-  };
-
-  // Function to extract heading from the data and save it in localstorage
-  const saveHeading = async () => {
-    if (editor.current) {
-      const data = await editor.current.save();
-      const heading = data.blocks.find((block) => block.type === "header");
-      if (heading) {
-        localStorage.setItem("heading", heading.data.text);
-      }
     }
   };
 

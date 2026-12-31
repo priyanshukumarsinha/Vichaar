@@ -7,11 +7,31 @@ import { useIsAuthStore } from "../../store/isAuthState";
 import { useNavigate } from "react-router-dom";
 import { createPostInput } from "vichaar-common";
 import { publishBlog } from "../../api/index";
+import { OutputBlockData } from "@editorjs/editorjs";
+
+const getFirstBlockText = (blockType: 'header'|'paragraph') => {
+    try{
+    const blocks = localStorage.getItem("blog") || "";
+    const parsedBlocks = JSON.parse(blocks);
+    return parsedBlocks.find((block:OutputBlockData) => block?.type===blockType)?.data.text ?? "";
+  }
+  catch{
+    return "";
+  }
+}
+
+const getSubHeading = () => {
+  const subheading = getFirstBlockText('paragraph');
+  if(subheading.length>196){
+    return subheading.slice(0, 196) + " ...";
+  }
+  return subheading;
+}
 
 const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
   const user = useIsAuthStore((state) => (state.user))
-  const [heading, setHeading] = useState(localStorage.getItem("heading") || "");
-  const [subHeading, setSubHeading] = useState(localStorage.getItem("subHeading") || "");
+  const [heading, setHeading] = useState(() => getFirstBlockText('header'));
+  const [subHeading, setSubHeading] = useState(() => getSubHeading());
   const [tags, setTags] = useState<string[]>([]);
   const [error, setError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -40,6 +60,7 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
     try {
       await publishBlog(validatedData.data);
       setShowPreview(false);
+      localStorage.removeItem("blog");
       navigation(`/me`);
     } catch (error) {
       setError(true);
