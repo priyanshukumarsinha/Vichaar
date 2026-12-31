@@ -22,7 +22,7 @@ const HeroSection = () => {
       </div>
       <HeroImage
         src="/hero-fox.svg"
-        label="Vichaar"
+        label="Vichaar's cartoon fox floating in a hot-air balloon"
       />
     </section>
   );
