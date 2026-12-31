@@ -9,20 +9,20 @@ import { createPostInput } from "vichaar-common";
 import { publishBlog } from "../../api/index";
 import { OutputBlockData } from "@editorjs/editorjs";
 
-const getFirstBlockText = (blockType: 'header'|'paragraph') => {
-    try{
+const getFirstBlockText = (blockType: 'header' | 'paragraph') => {
+  try {
     const blocks = localStorage.getItem("blog") || "";
     const parsedBlocks = JSON.parse(blocks);
-    return parsedBlocks.find((block:OutputBlockData) => block?.type===blockType)?.data.text ?? "";
+    return parsedBlocks.find((block: OutputBlockData) => block?.type === blockType)?.data.text ?? "";
   }
-  catch{
+  catch {
     return "";
   }
 }
 
 const getSubHeading = () => {
   const subheading = getFirstBlockText('paragraph');
-  if(subheading.length>196){
+  if (subheading.length > 196) {
     return subheading.slice(0, 196) + " ...";
   }
   return subheading;
@@ -35,12 +35,14 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
   const [tags, setTags] = useState<string[]>([]);
   const [error, setError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isPublishing, setIsPublishing] = useState(false);
 
   // const [loading, setLoading] = useState(false);
   const navigation = useNavigate()
 
   const publish = async () => {
     // setLoading(true);
+    setIsPublishing(true);
     const blogData = JSON.parse(localStorage.getItem("blog") || "{}");
 
     const validatedData = createPostInput.safeParse({
@@ -65,11 +67,12 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
     } catch (error) {
       setError(true);
       setErrorMessage("Failed to publish the blog. Please try again.");
+    } finally {
+      setIsPublishing(false);
     }
-
   }
-  
-  const onValueChange = ({e, setter}: {e: React.ChangeEvent<HTMLInputElement>, setter: Function}) => {
+
+  const onValueChange = ({ e, setter }: { e: React.ChangeEvent<HTMLInputElement>, setter: Function }) => {
     setError(false);
     setErrorMessage("");
     setter(e.target.value);
@@ -159,8 +162,9 @@ const WritePopup = ({ setShowPreview }: { setShowPreview: Function }) => {
           <div className="flex flex-col gap-3 items-start">
             {error && <p className="text-red-500 text-xs">{errorMessage}</p>}
             <BlogNavButton
-              className={error ? "bg-red-500 text-white text-xs opacity-80" : "bg-green-600 text-white text-xs opacity-80"}
+              className={error ? "bg-red-500 text-white text-xs opacity-80" : "bg-green-600 text-white text-xs opacity-80 disabled:bg-gray-400 disabled:cursor-not-allowed"}
               onClick={publish}
+              disabled={isPublishing}
             >
               Publish Now
             </BlogNavButton>
