@@ -21,7 +21,7 @@ const HeroSection = () => {
         </div>
       </div>
       <HeroImage
-        src="hero-fox.svg"
+        src="/hero-fox.svg"
         label="Vichaar"
       />
     </section>
