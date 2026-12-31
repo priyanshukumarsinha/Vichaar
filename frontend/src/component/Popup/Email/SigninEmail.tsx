@@ -5,7 +5,7 @@ import PopupClose from "../components/PopupClose";
 import PopupHeading from "../components/PopupHeading";
 import { useState } from "react";
 import { ClipLoader } from "react-spinners";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import SuccessMessage from "./SuccessMessage";
 import ErrorMessage from "./ErrorMessage";
 import PopupInput from "./PopupInput";
@@ -116,8 +116,9 @@ const SigninEmail = ({ closePopup, goBack }: SigninEmailProps) => {
       )}
 
       <PopupBottom className="lg:px-40">
-        This site is protected by reCAPTCHA Enterprise and the Google Privacy
-        Policy and Terms of Service apply.
+        <p>
+          By signing in, you agree to Vichaar's <Link to={'/terms'}> Terms of Service </Link> and <Link to={'/privacy'}> Privacy Policy </Link>.
+        </p>
       </PopupBottom>
     </PopupDiv>
   );

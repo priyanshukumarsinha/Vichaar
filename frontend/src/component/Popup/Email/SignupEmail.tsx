@@ -13,6 +13,7 @@ import { useIsAuthStore } from "../../../store/isAuthState";
 
 import {signupInput} from "vichaar-common";
 import { signUpUser } from "../../../api";
+import { Link } from "react-router-dom";
 
 interface SignupEmailProps {
   closePopup: () => void;
@@ -124,8 +125,9 @@ const SignupEmail = ({ closePopup, goBack }: SignupEmailProps) => {
       )}
 
       <PopupBottom className="lg:px-40">
-        This site is protected by reCAPTCHA Enterprise and the Google Privacy
-        Policy and Terms of Service apply.
+        <p>
+          By signing up, you agree to Vichaar's <Link to={'/terms'}> Terms of Service </Link> and <Link to={'/privacy'}> Privacy Policy </Link>.
+        </p>
       </PopupBottom>
     </PopupDiv>
   );

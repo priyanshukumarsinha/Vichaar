@@ -4,6 +4,7 @@ import PopupBottom from "./components/PopupBottom";
 import PopupAlternate from "./components/PopupAlternate";
 import PopupClose from "./components/PopupClose";
 import AuthButtonList from "./components/AuthButtonList";
+import { Link } from "react-router-dom";
 
 const SigninPopup = ({
   fn,
@@ -23,8 +24,8 @@ const SigninPopup = ({
       <PopupBottom>
         <p className="pb-10">Forgot email or trouble signing in? Get help.</p>
         <p>
-          Click “Sign in” to agree to Vichaar’s Terms of Service and acknowledge
-          that Vichaar's Privacy Policy applies to you.
+          Click “Sign in” to agree to Vichaar’s <Link to={'/terms'}> Terms of Service </Link> and acknowledge
+          that Vichaar's <Link to={'/privacy'}>Privacy Policy</Link> applies to you.
         </p>
       </PopupBottom>
     </PopupDiv>

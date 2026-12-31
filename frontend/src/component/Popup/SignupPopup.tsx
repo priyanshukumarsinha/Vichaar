@@ -4,6 +4,7 @@ import PopupBottom from "./components/PopupBottom";
 import PopupAlternate from "./components/PopupAlternate";
 import PopupClose from "./components/PopupClose";
 import AuthButtonList from "./components/AuthButtonList";
+import { Link } from "react-router-dom";
 
 const SignupPopup = ({
   fn,
@@ -29,7 +30,7 @@ const SignupPopup = ({
 
       <PopupBottom>
         <p className="pb-10">
-          By signing up, you agree to our Terms of Service.
+          By signing in, you agree to our <Link to={'/terms'}> Terms of Service </Link> and <Link to={'/privacy'}> Privacy Policy </Link>.
         </p>
       </PopupBottom>
     </PopupDiv>
