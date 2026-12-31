@@ -28,10 +28,8 @@ const BlogSection = ({ id }: { id: string }) => {
     // if the first block's type is a header, slice it off
     const blocks = blog?.content?.blocks || [];
 
-    console.log("BLOCKS: ", blocks);
-
-
     const sanitizedBlocks = blocks.map((block)=>{
+      if(!block.data.text) return block;
       return {
         ...block,
         data: {
