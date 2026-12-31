@@ -5,36 +5,46 @@ import ImageTool from "@editorjs/image";
 import List from "@editorjs/list";
 import Underline from "@editorjs/underline";
 import { useEffect, useRef } from "react";
+import { useEditorStore } from "../../store/editorState";
 
 const DEFAULT_DATA = [
-          {
-            type: "header",
-            data: { level: 1, text: "" },
-          },
-          {
-            type: "paragraph",
-            data: { text: "Tell your story here ..." }, // Placeholder text
-          },
-        ];
+  {
+    type: "header",
+    data: { level: 1, text: "" },
+  },
+  {
+    type: "paragraph",
+    data: { text: "Tell your story here ..." }, // Placeholder text
+  },
+];
 
 const Editor = () => {
   const editor = useRef<EditorJS | null>(null);
   const autosaverRef = useRef<number | null>(null);
 
+  const setSaveDraft = useEditorStore((s)=>s.setSaveDraft);
+
+  const savedBlogData = () => {
+    try {
+      const data = localStorage.getItem("blog") || "";
+      const parsedData = JSON.parse(data);
+      if (parsedData.length === 0) return DEFAULT_DATA;
+      return parsedData;
+    }
+    catch {
+      return DEFAULT_DATA;
+    }
+  }
+
+  const save = async () => {
+    if (editor.current) {
+      const data = await editor.current.save();
+      localStorage.setItem("blog", JSON.stringify(data.blocks));
+    }
+  }
+
   useEffect(() => {
     if (editor.current) return;
-
-    const savedBlogData = () => {
-      try{
-        const data = localStorage.getItem("blog") || "";
-        const parsedData = JSON.parse(data);
-        if(parsedData.length === 0) return DEFAULT_DATA;
-        return parsedData;
-      }
-      catch{
-        return DEFAULT_DATA;
-      }
-    }
 
     editor.current = new EditorJS({
       holder: "editorjs",
@@ -89,6 +99,7 @@ const Editor = () => {
           }
         }, 100); // Short delay to ensure rendering
 
+        setSaveDraft(save);
         startAutoSave();
       },
     });
@@ -100,17 +111,16 @@ const Editor = () => {
     };
   }, []);
 
+
+
   const startAutoSave = () => {
     if (autosaverRef.current) return; // Prevent duplicate intervals
 
     autosaverRef.current = window.setInterval(async () => {
-      if (editor.current) {
-        try {
-          const data = await editor.current.save();
-          console.log(data.blocks);
-          localStorage.setItem("blog", JSON.stringify(data.blocks));
-        } catch (error) {
-        }
+      try {
+        await save();
+      } catch (error) {
+        console.error("Blog did not save!")
       }
     }, 3000); // Save every 3 seconds (1 second may be too frequent)
   };

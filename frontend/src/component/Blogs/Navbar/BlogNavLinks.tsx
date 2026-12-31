@@ -9,6 +9,7 @@ import { useIsAuthStore } from "../../../store/isAuthState";
 import { useLocation, useNavigate } from "react-router-dom";
 import WritePopup from "../../Write/WritePopup";
 import { useState } from "react";
+import { useEditorStore } from "../../../store/editorState";
 
 const BlogNavLinks = () => {
   const openPopup = useAuthStore((state) => state.openPopup);
@@ -17,6 +18,15 @@ const BlogNavLinks = () => {
   const location = useLocation();
   const [showPreview, setShowPreview] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+
+  const saveDraft = useEditorStore((s) => s.saveDraft);
+  
+  const handlePublish = async() => {
+    if(saveDraft){
+      await saveDraft();
+    }
+    setShowPreview(true);
+  }
 
   return (
     <nav className="flex gap-2 items-center">
@@ -29,8 +39,8 @@ const BlogNavLinks = () => {
             onClick={
               isAuthenticated
                 ? () => {
-                    navigate("/write");
-                  }
+                  navigate("/write");
+                }
                 : () => openPopup(true)
             }
           >
@@ -40,7 +50,7 @@ const BlogNavLinks = () => {
         ) : (
           <BlogNavButton
             className="bg-green-700 text-white text-xs opacity-80"
-            onClick={() => setShowPreview(true)}
+            onClick={() => handlePublish()}
           >
             Publish
           </BlogNavButton>
@@ -79,8 +89,8 @@ const BlogNavLinks = () => {
           </BlogNavButton> */}
         </div>
       )}
-      {!isAuthenticated && <ProfileIcon className="hidden sm:flex" show = {showMenu} fn= {setShowMenu} />}
-      {isAuthenticated && <ProfileIcon show = {showMenu} fn= {setShowMenu}/>}
+      {!isAuthenticated && <ProfileIcon className="hidden sm:flex" show={showMenu} fn={setShowMenu} />}
+      {isAuthenticated && <ProfileIcon show={showMenu} fn={setShowMenu} />}
     </nav>
   );
 };
