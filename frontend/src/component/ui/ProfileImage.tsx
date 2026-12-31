@@ -7,7 +7,7 @@ const ProfileImage = ({src, className}: {src?: string, className?: string}) => {
         {
         src ? (
           <img
-        src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
+        src={src}
         alt="profile"
         className={`${className ? className : 'w-8 h-8'} rounded-full`}
       />

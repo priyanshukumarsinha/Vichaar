@@ -148,16 +148,19 @@ const Profile = () => {
                     </Link>
                   ))
                 ) : (
-                  <div className="h-[60vh] my-5 flex justify-center items-center bg-gray-100">
+                  <div className="h-[60vh] my-5 flex flex-col justify-center items-center bg-gray-100">
                     {
                       error ? 
                        <p> {error.message} </p>
                        :
-                       <img
-                        src="https://static.tildacdn.net/tild3265-6337-4139-a339-323832653339/404.svg"
-                        alt="No Blogs Found"
-                        className="w-full"
-                      />
+                       <>
+                        <img
+                          src="/no-posts.svg"
+                          alt="No Blogs Found"
+                          className="w-full"
+                        />
+
+                      </>
                     }
                   </div>
                 )}

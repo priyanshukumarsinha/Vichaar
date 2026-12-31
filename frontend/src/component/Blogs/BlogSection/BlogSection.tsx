@@ -87,7 +87,7 @@ const BlogSection = ({ id }: { id: string }) => {
         <BlogIntro
           heading={blog?.title || ""}
           subHeading={blog?.subHeading || ""}
-          src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
+          src="/default-avatar.svg"
           author={blog?.authorName || ""}
           publishDate={blog?.publishDate || ""}
           readTime={blog?.readTime || 0}
@@ -115,7 +115,7 @@ const BlogSection = ({ id }: { id: string }) => {
           />
           <BlogAuthor
             className="my-5"
-            src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
+            src="/default-avatar.svg"
             author={blog?.authorName || ""}
             publishDate={blog?.publishDate || ""}
             readTime={blog?.readTime || 0}
