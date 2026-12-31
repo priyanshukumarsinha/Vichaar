@@ -47,7 +47,7 @@ const EmailModal = ({ fn }: { fn: Function }) => {
         onChange={(e) => setUserEmail(e.target.value)}
       />
       <p className="text-xs mb-5 opacity-70 font-medium py-2">
-        You can sign into Medium with this email address.
+        You can sign into Vichaar with this email address.
       </p>
       <div className="flex justify-end gap-3">
         <BlogNavButton

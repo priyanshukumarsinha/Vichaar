@@ -16,7 +16,7 @@ const SignupPopup = ({
 }) => {
   return (
     <PopupDiv>
-      <PopupHeading>Join Medium.</PopupHeading>
+      <PopupHeading>Join Vichaar.</PopupHeading>
       <PopupClose fn={closePopup} />
 
       <AuthButtonList action="Sign up" fn={openSignupWithEmail}/>

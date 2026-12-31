@@ -23,8 +23,8 @@ const SigninPopup = ({
       <PopupBottom>
         <p className="pb-10">Forgot email or trouble signing in? Get help.</p>
         <p>
-          Click “Sign in” to agree to Medium’s Terms of Service and acknowledge
-          that Medium’s Privacy Policy applies to you.
+          Click “Sign in” to agree to Vichaar’s Terms of Service and acknowledge
+          that Vichaar's Privacy Policy applies to you.
         </p>
       </PopupBottom>
     </PopupDiv>

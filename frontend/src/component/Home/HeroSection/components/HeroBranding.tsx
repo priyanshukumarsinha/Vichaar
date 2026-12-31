@@ -5,8 +5,8 @@ const HeroBranding = () => {
   return (
     <>
       <BigHeading>
-        <p>Your thaughts, </p>
-        <p>without Judgement</p>
+        <p>Your thoughts, </p>
+        <p>without judgement</p>
       </BigHeading>
       <HeroTagline>
         Every idea gets a page here.
